@@ -718,10 +718,6 @@ body[data-style=mx] .me__menu{top:-6px;bottom:auto}
 .why__t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1279px){.why__t{display:none}}
 .btn[aria-disabled=true]{opacity:.4;cursor:not-allowed}
-/* Вариант фона «Белый»: холст белый, панели (меню, карточки) — бывшим цветом фона */
-body[data-bg=white]{--bg:#fff;--panel:#F3F7FA}
-body[data-bg=white] :is(.dock,.kpi,.tcard,.q,.qnav,.att__top,.imgcard,.tagcard){background-color:var(--panel)}
-body[data-bg=white] .dock{box-shadow:none}
 /* ===== Правки 2026-12-03, пятый обход ===== */
 /* статусы теста — один набор: одна форма и ширина, точка-сигнал, разная насыщенность */
 :is(.st--draft,.st--opened,.st--open,.st--closed,.st--archived){justify-content:center;gap:6px;min-width:90px;height:24px;padding:0 10px;border:0;box-shadow:none;border-radius:4px}
@@ -751,6 +747,30 @@ body[data-style=mx] :is(.lift--mid,.lift--dense) .scard .sub{margin-top:4px;font
 
 /* меню — по центру высоты экрана (под служебной полосой); на низком экране прижато к верху */
 body[data-style=mx] .dock{top:64px;bottom:24px;height:fit-content;margin:auto 0}
+/* ===== Правки 2026-12-15 ===== */
+/* неделя на Home: строки событий не вылезают за блок, блок не прокручивается вбок */
+.sheet:has(.days){overflow:visible}
+/* тени «летающих» карточек (числа на Home, меню, карточки тестов ученика): мягкие и ровные — вокруг всей карточки, без пятна снизу */
+body{--sh:0 1px 2px rgba(18,40,50,.06),0 6px 22px rgba(18,40,50,.09)}
+.kpi,.tcards:not(.tcards--t) .tcard,body[data-style=mx] .dock{box-shadow:var(--sh)}
+
+@media (max-width:1320px){.svc>span{display:none}}
+/* обзор координатора: строки предметов */
+.covw tr.grp td{background:var(--hover);border-top:1px solid var(--line-strong)}
+.covw .prog{min-width:140px}
+/* ошибка под полем формы */
+.field .ferr,.ferr{color:var(--bad);font-size:12px;margin-top:4px}
+/* меню «три точки» в строке таблицы */
+.rmenu{position:relative;display:flex;justify-content:flex-end}
+.rmenu__b{width:36px;height:36px;display:grid;place-items:center;color:var(--muted)}
+.rmenu__b:hover,.rmenu__b[aria-expanded=true]{background:var(--hover);color:var(--ink)}
+.rmenu__l{position:absolute;z-index:50;right:0;top:calc(100% + 4px);min-width:190px;padding:6px 0;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 18px 36px -16px rgba(18,40,50,.5);text-align:left}
+.rmenu__l [role=menuitem]{display:block;width:100%;text-align:left;padding:9px 16px;font-weight:500;color:var(--ink);white-space:nowrap}
+.rmenu__l [role=menuitem]:hover,.rmenu__l [role=menuitem]:focus{background:var(--hover);outline:0}
+.rmenu__l .rmenu__bad{color:var(--bad)}
+.sheet:has(.rmenu__l:not([hidden])){overflow:visible}
+/* поле поиска не сжимается так, что подсказка обрезается */
+.tabline__r .search{min-width:250px}
 </style>
 </head>
 <body>
@@ -759,32 +779,43 @@ body[data-style=mx] .dock{top:64px;bottom:24px;height:fit-content;margin:auto 0}
 <script>
 /* ---------- demo data ---------- */
 const DB = {
+  /* школа США: учитель математики видит только свои курсы; курс → секции (бывшие «классы»), у ученика хоумрум — просто метка */
+  subject: 'Mathematics',
   subjects: [
-    {id:'math', name:'Mathematics', c1:'#AD5942', c2:'#CC8163', orn:'tri'},
-    {id:'phys', name:'Physics',     c1:'#98CCC2', c2:'#BDDDD7', orn:'quad'},
-    {id:'bio',  name:'Biology',     c1:'#D3D878', c2:'#E8EAA0', orn:'peak'},
-    {id:'hist', name:'History',     c1:'#804B5A', c2:'#D09BAB', orn:'band'},
-    {id:'eng',  name:'English',     c1:'#ADABD3', c2:'#CDCDE2', orn:'pin'},
-    {id:'none', name:'Uncategorized', c1:'#A9B7C0', c2:'#DCE5EB', orn:'plain'},
+    {id:'m6',  name:'Math 6',    grade:6, c1:'#ADABD3', c2:'#CDCDE2', orn:'pin'},
+    {id:'m7',  name:'Math 7',    grade:7, c1:'#AD5942', c2:'#CC8163', orn:'tri'},
+    {id:'m8',  name:'Math 8',    grade:8, c1:'#98CCC2', c2:'#BDDDD7', orn:'quad'},
   ],
+  /* только буквенные шкалы и Pass/Fail; школа может оставить одну шкалу на все тесты */
+  scaleMode: 'choose', schoolScale: 'saf',
   scales: [
-    {id:'s10', name:'1–10', archived:false, grades:[['1',0],['2',20],['3',30],['4',40],['5',50],['6',60],['7',70],['8',80],['9',88],['10',95]]},
-    {id:'saf', name:'A–F', archived:false, grades:[['F',0],['D',50],['C',60],['B',70],['A',85]]},
-    {id:'s5',  name:'1–5', archived:false, grades:[['1',0],['2',35],['3',50],['4',70],['5',85]]},
-    {id:'s12', name:'1–12 (old)', archived:true, grades:[['1',0],['3',20],['5',40],['7',55],['9',70],['11',85],['12',95]]},
+    {id:'saf',  name:'A–F', archived:false, grades:[['F',0],['D',60],['C',70],['B',80],['A',90]]},
+    {id:'sapm', name:'A–F with + and −', archived:false, grades:[['F',0],['D−',60],['D',63],['D+',67],['C−',70],['C',73],['C+',77],['B−',80],['B',83],['B+',87],['A−',90],['A',93]]},
+    {id:'spf',  name:'Pass / Fail', archived:false, grades:[['Fail',0],['Pass',60]]},
+    {id:'sold', name:'A–F (2025)', archived:true, grades:[['F',0],['D',65],['C',73],['B',82],['A',91]]},
   ],
-  classes: [
-    {id:'7a', name:'7A', students:['mila','oskar','lena','timur','eva','ivo','nora','sam']},
-    {id:'7b', name:'7B', students:['dana','leo','vera','max','ruta','nik']},
-    {id:'8a', name:'8A', students:['alma','boris','kaja','pavel','tess']},
-  ],
+  classes: [],
   students: {
     mila:{name:'Mila Novak'}, oskar:{name:'Oskar Lind'}, lena:{name:'Lena Brandt'}, timur:{name:'Timur Aliev'}, eva:{name:'Eva Moreau'}, ivo:{name:'Ivo Petrov'}, nora:{name:'Nora Weiss'}, sam:{name:'Sam Okoye'},
     dana:{name:'Dana Kowal'}, leo:{name:'Leo Fontaine'}, vera:{name:'Vera Sokol'}, max:{name:'Max Hartmann'}, ruta:{name:'Ruta Vaitkus'}, nik:{name:'Nik Larsen'},
     alma:{name:'Alma Rossi'}, boris:{name:'Boris Ilic'}, kaja:{name:'Kaja Holm'}, pavel:{name:'Pavel Dvorak'}, tess:{name:'Tess Mulder'},
   },
-  me: 'mila', myClass: '7a',
+  me: 'mila', myClass: 'm71',
 };
+/* секции по 20–25 учеников; ученики из разных хоумрумов. название: грейд.номер секции — Math 7.1; если грейда нет в названии курса — Algebra 1 · 8.1 */
+const secName = (course, n) => { const c = DB.subjects.find(s => s.id === course) || course; return c.name.endsWith(' ' + c.grade) ? `${c.name}.${n}` : `${c.name} · ${c.grade}.${n}`; };
+const FIRST = ['Ava','Liam','Noah','Emma','Mason','Sofia','Lucas','Chloe','Ethan','Grace','Owen','Zoe','Caleb','Maya','Jack','Ella','Wyatt','Aria','Henry','Lily','Isaac','Nina','Ryan','Ruby','Adam','Leah','Dylan','Ivy','Eli','Jade','Gabe','Hazel','Kai','Luna','Theo','Iris','Miles','Clara','Nate','Stella'];
+const LAST = ['Garcia','Patel','Nguyen','Brooks','Rivera','Kim','Turner','Lopez','Bennett','Ortiz','Hughes','Price','Foster','Reed','Diaz','Coleman','Ward','Perry','Sanders','Long','Ross','Hayes','Myers','Ford','Wells'];
+let XS = 0; const mk = n => Array.from({ length:n }, () => { const id = 'k' + XS, nm = FIRST[XS % FIRST.length] + ' ' + LAST[(XS * 7) % LAST.length]; XS++; DB.students[id] = { name:nm }; return id; });
+DB.classes = [
+  {id:'m61', course:'m6', section:1, name:'Math 6.1', students:mk(20)},
+  {id:'m71', course:'m7', section:1, name:'Math 7.1', students:['mila','oskar','lena','timur','eva','ivo','nora','sam', ...mk(16)]},
+  {id:'m72', course:'m7', section:2, name:'Math 7.2', students:['dana','leo','vera','max','ruta','nik', ...mk(16)]},
+  {id:'m81', course:'m8', section:1, name:'Math 8.1', students:['alma','boris','kaja','pavel','tess', ...mk(18)]},
+];
+const HR = { 6:['6A','6B','6C'], 7:['7A','7B','7C','7D'], 8:['8A','8B','8C'] };
+DB.classes.forEach(c => { const g = DB.subjects.find(s => s.id === c.course).grade; c.students.forEach((id, i) => { const st = DB.students[id]; st.grade = g; st.homeroom = st.homeroom || HR[g][(i * 3 + c.section) % HR[g].length]; }); });
+DB.students.mila.homeroom = '7B';
 Object.entries(DB.students).forEach(([id, s]) => { s.username = s.name.toLowerCase().replace(' ', '.'); });
 
 const o = (id, label) => ({id, label});
@@ -794,13 +825,13 @@ const Q_MIX = [
   {id:'q3', type:'radio-img', weight:1, text:'Which shape is a right triangle?', options:[o('a','tri-acute'),o('b','tri-right'),o('c','tri-obtuse'),o('d','tri-equal')], key:['b']},
   {id:'q4', type:'check-img', weight:2, text:'Select every quadrilateral.', options:[o('a','square'),o('b','tri-equal'),o('c','trapezoid'),o('d','pentagon'),o('e','rhombus')], key:['a','c','e']},
   {id:'q5', type:'radio-table', weight:3, perRow:true, text:'Match each shape to its number of sides.', rows:[o('r1','Triangle'),o('r2','Pentagon'),o('r3','Hexagon')], cols:[o('c1','3'),o('c2','5'),o('c3','6')], key:{r1:['c1'],r2:['c2'],r3:['c3']}},
-  {id:'q6', type:'check-table', weight:3, perRow:false, text:'Tick every property each shape has.', rows:[o('r1','Rectangle'),o('r2','Rhombus')], cols:[o('c1','Opposite sides parallel'),o('c2','All sides equal'),o('c3','All angles 90°')], key:{r1:['c1','c3'],r2:['c1','c2']}},
+  {id:'q6', type:'check-table', weight:3, perRow:false, text:'Select all properties that apply to each shape.', rows:[o('r1','Rectangle'),o('r2','Rhombus')], cols:[o('c1','Opposite sides parallel'),o('c2','All sides equal'),o('c3','All angles 90°')], key:{r1:['c1','c3'],r2:['c1','c2']}},
   {id:'q7', type:'order', weight:2, text:'Arrange the angles from smallest to largest.', options:[o('a','Acute, 40°'),o('b','Right, 90°'),o('c','Obtuse, 120°'),o('d','Straight, 180°')], key:['a','b','c','d']},
 ];
 const Q_FINAL = [
-  {id:'f1', type:'radio-text', weight:2, text:'Solve x² − 9 = 0.', options:[o('a','x = 3'),o('b','x = 3 or x = −3'),o('c','x = 9'),o('d','No real solutions')], key:['b']},
-  {id:'f2', type:'check-text', weight:2, text:'Which of these equations are quadratic?', options:[o('a','x² + 2x − 1 = 0'),o('b','3x − 7 = 0'),o('c','5 − x² = 0'),o('d','x³ − x = 0')], key:['a','c']},
-  {id:'f3', type:'radio-table', weight:3, perRow:false, text:'How many real roots does each equation have?', rows:[o('r1','x² − 4 = 0'),o('r2','x² + 4 = 0'),o('r3','x² − 4x + 4 = 0')], cols:[o('c0','None'),o('c1','One'),o('c2','Two')], key:{r1:['c2'],r2:['c0'],r3:['c1']}},
+  {id:'f1', type:'radio-text', weight:2, text:'Solve x + 7 = 12.', options:[o('a','x = 5'),o('b','x = 19'),o('c','x = 7'),o('d','x = 12')], key:['a']},
+  {id:'f2', type:'check-text', weight:2, text:'Which equations have x = 3 as a solution?', options:[o('a','x + 2 = 5'),o('b','2x = 8'),o('c','x − 1 = 2'),o('d','3x = 9')], key:['a','c','d']},
+  {id:'f3', type:'radio-table', weight:3, perRow:false, text:'Which value of x solves each equation?', rows:[o('r1','x + 4 = 6'),o('r2','2x = 10'),o('r3','x − 3 = 1')], cols:[o('c0','2'),o('c1','4'),o('c2','5')], key:{r1:['c0'],r2:['c2'],r3:['c1']}},
 ];
 const Q_DRAFT = [
   {id:'d1', type:'radio-text', weight:1, text:'What is the sum of the angles in a triangle?', options:[o('a','90°'),o('b','180°'),o('c','360°')], key:['b']},
@@ -813,51 +844,47 @@ const stub = n => Array.from({length:n}, (_, i) => ({...Q_MIX[i % Q_MIX.length],
 const T = (id, subject, path, title, type, scale, time, attempts, status, assign, questions, extra) =>
   ({id, subject, path, title, type, scale, time, attempts, status, assign, questions, locked: status==='Assigned'||status==='Archived', previewed: status!=='Draft', released:false, editedAfter:null, ...extra});
 DB.tests = [
-  T('lin','math','Algebra → Equations','Linear equations: checkpoint','Practice','s10',20,null,'Assigned',[['7a',true],['7b',true],['8a',false]], stub(12)),
-  T('quad','math','Algebra → Equations','Quadratic equations: final','Final','s10',45,1,'Assigned',[['7a',true],['7b',false]], Q_FINAL),
-  T('geo','math','Geometry','Geometry basics: mixed practice','Practice','s10',20,3,'Assigned',[['7a',true],['7b',true]], Q_MIX),
-  T('frac','math','Algebra','Fractions warm-up','Practice','s10',10,null,'Ready',[], stub(8)),
-  T('tri','math','Geometry','Triangles and angles','Practice','saf',25,2,'Draft',[], Q_DRAFT),
-  T('term','math','','Term 1 final assessment','Final','s12',60,1,'Ready',[], stub(14)),
-  T('newton','phys','Mechanics','Newton’s laws','Practice','s10',30,null,'Assigned',[['7a',true],['7b',true],['8a',true]], stub(14)),
-  T('units','phys','','Units and measurements','Practice','s10',15,2,'Ready',[], stub(10)),
-  T('circ','phys','Electricity','Electric circuits: final','Final','saf',40,1,'Draft',[], stub(9)),
-  T('cell','bio','','Cell structure','Practice','saf',20,2,'Assigned',[['7a',false],['7b',false]], stub(12)),
-  T('rome','hist','','Ancient Rome timeline','Practice','s10',20,null,'Assigned',[['8a',true]], stub(10)),
-  T('ww1','hist','','World War I causes','Final','saf',45,1,'Archived',[['8a',false]], stub(11)),
-  T('verbs','eng','','Irregular verbs','Practice','s5',10,null,'Ready',[], stub(13)),
-  T('new','none','','Untitled test','Practice','s10',30,null,'Draft',[], []),
+  T('geo','m7','','Geometry practice: angles and shapes','Practice','saf',20,3,'Assigned',[['m71',true],['m72',true]], Q_MIX),
+  T('lin','m7','','Proportions practice','Practice','saf',20,null,'Assigned',[['m71',true],['m72',true]], stub(12)),
+  T('quad','m6','','Expressions and equations test','Final','saf',45,1,'Assigned',[['m61',true]], Q_FINAL),
+  T('frac','m7','','Rational numbers test','Final','saf',30,1,'Ready',[], stub(8)),
+  T('tri','m7','','Triangles and angles','Practice','saf',25,2,'Draft',[], Q_DRAFT),
+  T('term','m7','','Probability and statistics exam','Final','sold',60,1,'Ready',[], stub(14)),
+  T('newton','m8','','Pythagorean theorem practice','Practice','saf',30,null,'Assigned',[['m81',true]], stub(14)),
+  T('units','m8','','Functions practice','Practice','saf',15,2,'Ready',[], stub(10)),
+  T('circ','m8','','Geometry and transformations exam','Final','saf',40,1,'Draft',[], stub(9)),
+  T('cell','m8','','Linear equations test','Final','saf',40,1,'Assigned',[['m81',false]], stub(12)),
+  T('rome','m6','','Ratios and rates practice','Practice','saf',20,null,'Assigned',[['m61',true]], stub(10)),
+  T('ww1','m7','','Percentages and discounts test','Final','saf',45,1,'Archived',[['m72',false]], stub(11)),
+  T('verbs','m6','','Geometry unit exam','Final','saf',45,1,'Ready',[], stub(13)),
+  T('new','m7','','Untitled test','Practice','saf',30,null,'Draft',[], []),
 ].map(t => ({...t, assign: t.assign.map(([cls, open]) => ({cls, open}))}));
-/* параллель, для которой написан тест */
-const YEARS = [7, 8, 9];
-const YEAR_OF = { term:8, circ:8, rome:8, ww1:8, verbs:8, new:null };
-DB.tests.forEach(t => t.year = t.id in YEAR_OF ? YEAR_OF[t.id] : 7);
+/* грейд теста = грейд курса */
+const YEARS = [6, 7, 8];
+DB.tests.forEach(t => t.year = DB.subjects.find(s => s.id === t.subject)?.grade ?? null);
 
 /* attempts already in the system: [student, test, class, percent-ish seed, state] */
 DB.attempts = [];
-const seedAttempt = (student, test, cls, wrong, extra) => DB.attempts.push({id:'a'+(DB.attempts.length+1), student, test, cls, state:'Completed', date:'28 Nov', wrong, answers:null, ...extra});
-seedAttempt('mila','geo','7a',['q2','q6'],{date:'27 Nov'});
-seedAttempt('oskar','geo','7a',[]);
-seedAttempt('lena','geo','7a',['q4']);
-seedAttempt('timur','geo','7a',['q2','q5','q7'],{offline:true});
-seedAttempt('eva','geo','7a',[],{state:'In progress', date:'Today'});
-seedAttempt('ivo','geo','7a',['q1','q3','q6','q7']);
-seedAttempt('dana','geo','7b',['q6']);
-seedAttempt('leo','geo','7b',['q2','q4','q5']);
-seedAttempt('oskar','quad','7a',[]);
-seedAttempt('lena','quad','7a',['f3']);
-seedAttempt('timur','quad','7a',['f1','f2']);
-seedAttempt('eva','quad','7a',['f2']);
-seedAttempt('nora','quad','7a',['f1']);
+const seedAttempt = (student, test, cls, wrong, extra) => DB.attempts.push({id:'h'+(DB.attempts.length+1), /* «h» — чтобы не совпасть с новыми попытками uid('a') */ student, test, cls, state:'Completed', date:'Nov 28', wrong, answers:null, ...extra});
+const R = id => DB.classes.find(c => c.id === id).students;
+seedAttempt('mila','geo','m71',['q2','q6'],{date:'Nov 27'});
+seedAttempt('oskar','geo','m71',[]);
+seedAttempt('lena','geo','m71',['q4']);
+seedAttempt('timur','geo','m71',['q2','q5','q7'],{offline:true});
+seedAttempt('eva','geo','m71',[],{state:'In progress', date:'Today'});
+seedAttempt('ivo','geo','m71',['q1','q3','q6','q7']);
+seedAttempt('dana','geo','m72',['q6']);
+seedAttempt('leo','geo','m72',['q2','q4','q5']);
 
 /* больше пройденных тестов, чтобы были видны результаты и прогресс */
-const DATES = ['24 Nov','25 Nov','26 Nov','27 Nov','29 Nov','1 Dec','2 Dec'];
-[['ww1','8a',['alma','boris','kaja','pavel','tess']],
- ['cell','7a',['mila','oskar','lena','timur','eva','ivo','nora','sam']],['cell','7b',['dana','leo','vera','max','ruta','nik']],
- ['quad','7b',['dana','leo','vera','max','ruta','nik']],
- ['lin','8a',['alma','boris','kaja','pavel','tess']],['lin','7a',['mila','oskar','lena','timur','ivo']],['lin','7b',['leo','max']],
- ['rome','8a',['alma','boris','tess']],['geo','7b',['vera','max']],
- ['newton','8a',['alma','boris','kaja']],['newton','7b',['dana','vera']],['newton','7a',['mila','oskar','lena','nora']],
+const DATES = ['Nov 24','Nov 25','Nov 26','Nov 27','Nov 29','Dec 1','Dec 2'];
+[['ww1','m72',R('m72')],
+ ['cell','m81',R('m81')],
+ ['quad','m61',R('m61').slice(0, 14)],
+ ['lin','m71',R('m71').slice(0, 15)],['lin','m72',R('m72').slice(0, 9)],
+ ['geo','m71',R('m71').slice(8, 18)],['geo','m72',R('m72').slice(6, 14)],
+ ['rome','m61',R('m61').slice(0, 8)],
+ ['newton','m81',R('m81').slice(0, 11)],
 ].forEach(([tid, c, list], k) => { const qs = DB.tests.find(t => t.id === tid).questions;
   list.forEach((st, i) => seedAttempt(st, tid, c, (i + k) % 3 === 0 ? [] : qs.filter((_, j) => (j + i + k) % 4 === 0).map(q => q.id), { date: DATES[Math.min(6, k % 7 + (i % 2))] })); });
 
@@ -865,9 +892,11 @@ const DATES = ['24 Nov','25 Nov','26 Nov','27 Nov','29 Nov','1 Dec','2 Dec'];
 DB.tests.find(t => t.id === 'newton').time = null;
 
 /* срок сдачи (улучшение 11) и дата назначения; «сегодня» в прототипе — чт 3 дек 2026 */
-const DUE = { lin:{'7a':'2026-12-04','7b':'2026-12-08'}, quad:{'7a':'2026-12-07'}, geo:{'7a':'2026-12-10','7b':'2026-12-10'}, rome:{'8a':'2026-12-04'}, newton:{'8a':'2026-12-09'} };
+const DUE = { lin:{m71:'2026-12-04',m72:'2026-12-08'}, quad:{m61:'2026-12-07'}, geo:{m71:'2026-12-10',m72:'2026-12-10'}, rome:{m61:'2026-12-04'}, newton:{m81:'2026-12-09'} };
 const ASSIGNED = { lin:'2026-11-24', quad:'2026-11-26', geo:'2026-11-20', newton:'2026-12-01', cell:'2026-11-10', rome:'2026-11-27', ww1:'2026-10-20' };
 DB.tests.forEach(t => t.assign.forEach(a => { a.due = DUE[t.id]?.[a.cls] || null; a.at = ASSIGNED[t.id] || '2026-12-01'; }));
+/* шкала запоминается при назначении: правки шкалы потом не меняют выставленные оценки */
+DB.tests.forEach(t => { if (t.locked) t.scaleSnap = DB.scales.find(x => x.id === t.scale).grades.map(g => [...g]); });
 /* ---------- helpers ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const by = (arr, id) => arr.find(x => x.id === id);
@@ -880,7 +909,7 @@ const timeTxt = (t, long) => t.time == null ? (long ? 'No time limit' : 'No limi
 const DAY0 = new Date('2026-12-03T12:00:00');
 const isoDay = n => { const d = new Date(DAY0); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const dueDays = iso => Math.round((new Date(iso + 'T12:00:00') - DAY0) / 864e5);
-const fmtDay = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' }).replace(',', '');
+const fmtDay = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { weekday:'short', day:'numeric', month:'short' }).replace(',', '');
 const dueTxt = iso => { const d = dueDays(iso); return d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'Due ' + fmtDay(iso); };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -936,16 +965,21 @@ function scoreQ(q, a) {
   if (isTable(q)) { const ok = q.rows.filter(r => same(a[r.id] || [], q.key[r.id] || [])).length; return q.perRow ? q.weight * ok / q.rows.length : (ok === q.rows.length ? q.weight : 0); }
   return isRadio(q) ? (a === q.key[0] ? q.weight : 0) : (same(a, q.key) ? q.weight : 0);
 }
+/* частично отвечен: в таблице заполнена часть строк */
+function partly(q, a) { return a != null && isTable(q) && q.rows.some(r => (a[r.id] || []).length) && !q.rows.every(r => (a[r.id] || []).length); }
 function answered(q, a) {
   if (a == null) return false;
   if (q.type === 'order') return Array.isArray(a);
   if (isTable(q)) return q.rows.every(r => (a[r.id] || []).length);
   return isRadio(q) ? true : a.length > 0;
 }
+const TYPE_LABEL = { Final:'Test', Practice:'Practice' };
+const typeTxt = t => TYPE_LABEL[t.type] || t.type;
 function totals(t, answers) {
   const max = t.questions.reduce((s, q) => s + q.weight, 0), pts = t.questions.reduce((s, q) => s + scoreQ(q, answers[q.id]), 0);
-  const frac = max ? pts / max : 0; const sc = scale(t.scale); let g = '—';
-  if (sc) for (const [label, from] of sc.grades) if (frac * 100 >= from) g = label;
+  const frac = max ? pts / max : 0; const sc = scale(DB.scaleMode === 'one' ? DB.schoolScale : t.scale); let g = '—';
+  const gr = t.scaleSnap || sc?.grades;
+  if (gr) for (const [label, from] of gr) if (frac * 100 >= from) g = label;
   return { pts, max, frac, pct: Math.round(frac * 100), grade: g };
 }
 function wrongAnswer(q) {
@@ -961,7 +995,7 @@ function answersOf(att) {
   return att.answers = a;
 }
 const HINT = { 'radio-text':'Choose one answer. Click it again to clear.', 'radio-img':'Choose one picture. Click it again to clear.', 'check-text':'Choose every answer that applies.', 'check-img':'Choose every picture that applies.', 'radio-table':'Choose one answer in each row. Click it again to clear.', 'check-table':'Choose one or more answers in each row.', order:'Drag the items into the right order.' };
-const TYPE_NAME = { 'radio-text':'One answer, text', 'check-text':'Several answers, text', 'radio-img':'One answer, pictures', 'check-img':'Several answers, pictures', 'radio-table':'Table, one per row', 'check-table':'Table, several per row', order:'Ordering' };
+const TYPE_NAME = { 'radio-text':'One answer, text', 'check-text':'Multiple answers, text', 'radio-img':'One answer, pictures', 'check-img':'Multiple answers, pictures', 'radio-table':'Table, one per row', 'check-table':'Table, several per row', order:'Ordering' };
 
 /* ---------- question: taking ---------- */
 function renderTake(q, a, ord) {
@@ -979,11 +1013,11 @@ function renderTake(q, a, ord) {
 /* ---------- question: review ---------- */
 function renderReview(q, a, showKey, n) {
   const got = scoreQ(q, a), full = got === q.weight;
-  const tag = (sel, key) => sel && !showKey ? '<span class="k">Your answer</span>' : sel && key ? '<span class="k k--ok">Your answer, correct</span>' : sel ? '<span class="k k--bad">Your answer, wrong</span>' : key && showKey ? '<span class="k k--miss">Correct answer</span>' : '';
+  const tag = (sel, key) => sel && !showKey ? '<span class="k">Your answer</span>' : sel && key ? '<span class="k k--ok">Your answer, correct</span>' : sel ? '<span class="k k--bad">Your answer — incorrect</span>' : key && showKey ? '<span class="k k--miss">Correct answer</span>' : '';
   const box = `<span class="box ${isRadio(q) ? 'box--r' : ''}"></span>`;
   let body = '';
   if (a == null) body = '<p class="muted">No answer given.</p>';
-  if (q.type === 'order') { const cur = a || []; body += `<ul class="order">${cur.map((id, i) => `<li><b>${i + 1}</b><span>${esc(by(q.options, id).label)}</span>${showKey ? (q.key[i] === id ? '<span class="k k--ok">Right place</span>' : `<span class="k k--bad">Should be ${q.key.indexOf(id) + 1}</span>`) : ''}</li>`).join('')}</ul>`; }
+  if (q.type === 'order') { const cur = a || []; body += `<ul class="order">${cur.map((id, i) => `<li><b>${i + 1}</b><span>${esc(by(q.options, id).label)}</span>${showKey ? (q.key[i] === id ? '<span class="k k--ok">Correct position</span>' : `<span class="k k--bad">Correct position: ${q.key.indexOf(id) + 1}</span>`) : ''}</li>`).join('')}</ul>`; }
   else if (isTable(q)) body += `<table class="qt"><thead><tr><th></th>${q.cols.map(c => `<th>${esc(c.label)}</th>`).join('')}${showKey ? '<th>Row</th>' : ''}</tr></thead><tbody>${q.rows.map(r => { const mine = (a || {})[r.id] || [], ok = same(mine, q.key[r.id] || []);
       return `<tr><td>${esc(r.label)}</td>${q.cols.map(c => { const sel = mine.includes(c.id), key = (q.key[r.id] || []).includes(c.id);
         return `<td style="${showKey && key ? 'background:#EEF6C4' : ''}"><span role="img" aria-label="${sel ? 'selected' : 'not selected'}${showKey && key ? ', correct' : ''}" aria-checked="${sel}" style="display:inline-grid">${box}</span></td>`; }).join('')}${showKey ? `<td><span class="k ${ok ? 'k--ok' : 'k--bad'}">${ok ? 'Correct' : 'Wrong'}</span></td>` : ''}</tr>`; }).join('')}</tbody></table>${showKey ? '<p class="small muted" style="margin-top:8px">Green cells are the correct answers.</p>' : ''}`;
@@ -994,17 +1028,17 @@ function renderReview(q, a, showKey, n) {
 }
 
 /* ---------- state, shell, router ---------- */
-const S = { tview:'table', sf:{ subject:'all', q:'', sort:'due', view:'cards' }, route:null, role:'teacher', f:{subject:'all', year:'all', status:'All', q:''}, clsSub:'all', cls:'7a', resCls:'7a', resTest:'geo', resStudent:null, qSel:0, att:null, last:null, tab:'final', scaleSel:'s10', added:null, style:'mx', bg:'grey', fold:{tests:false, students:false}, tabv:'line' };
+const S = { tview:'table', sf:{ subject:'all', q:'', sort:'due', view:'cards' }, route:null, role:'teacher', f:{subject:'all', year:'all', status:'All', q:''}, clsSub:'all', cls:'m71', resCls:'m71', resTest:'geo', resStudent:null, qSel:0, att:null, last:null, tab:'final', scaleSel:'saf', added:null, style:'mx', fold:{tests:false, students:false}, tabv:'line' };
 const NAV = {
-  teacher: [['home','Home','#/t/home'],['classes','My Classes','#/t/classes'],['tests','My Tests','#/t/tests'],['results','Results','#/t/results']],
-  student: [['tests','Available Tests','#/s/tests'],['results','My Results','#/s/results']],
-  admin: [['profile','Teachers',null],['classes','Students',null],['home','Classes',null],['scales','Grading Scales','#/a/scales']],
+  teacher: [['home','Home','#/t/home'],['classes','My classes','#/t/classes'],['tests','My tests','#/t/tests'],['results','Results','#/t/results']],
+  student: [['tests','Available tests','#/s/tests'],['results','My results','#/s/results']],
+  admin: [['home','Overview','#/a/overview'],['profile','Users','#/a/users'],['classes','Classes','#/a/classes'],['scales','Grading scales','#/a/scales']],
 };
 const WHO = { teacher:'EM', student:'MN', admin:'AD' };
-const WHO_NAME = { teacher:['Elena Meyer','Teacher'], student:['Mila Novak','Student, class 7A'], admin:['Alex Dorn','Administrator'] };
-const START = { teacher:'#/t/tests', student:'#/s/tests', admin:'#/a/scales' };
+const WHO_NAME = { teacher:['Elena Meyer','Math teacher'], student:['Mila Novak','Student · Grade 7 · Homeroom 7B'], admin:['Alex Dorn','Administrator'] };
+const START = { teacher:'#/t/tests', student:'#/s/tests', admin:'#/a/overview' };
 function dock(cur) {
-  return `<nav class="dock noprint" aria-label="Main menu"><span class="brand">Assess</span>${NAV[S.role].map(([ic, label, href]) => `<a ${href ? `href="${href}"` : 'aria-disabled="true" title="Not part of this prototype"'} ${href === cur ? 'aria-current="page"' : ''}>${I[ic]}<span>${label}</span></a>`).join('')}<div class="me"><button class="me__btn" data-act="me" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu"><span class="avatar">${WHO[S.role]}</span>${I.down}</button><div class="me__menu" role="menu" hidden><div class="me__who"><strong>${WHO_NAME[S.role][0]}</strong><small>${WHO_NAME[S.role][1]}</small></div><button role="menuitem" data-act="soon">My profile</button><button role="menuitem" data-act="signout">Sign out</button></div></div></nav>`;
+  return `<nav class="dock noprint" aria-label="Main menu"><span class="brand">Assess</span>${NAV[S.role].map(([ic, label, href]) => `<a ${href ? `href="${href}"` : 'aria-disabled="true" title="Not part of this prototype"'} ${href === cur ? 'aria-current="page"' : ''}>${I[ic]}<span>${label}</span></a>`).join('')}<div class="me"><button class="me__btn" data-act="me" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu"><span class="avatar">${WHO[S.role]}</span>${I.down}</button><div class="me__menu" role="menu" hidden><div class="me__who"><strong>${WHO_NAME[S.role][0]}</strong><small>${WHO_NAME[S.role][1]}</small></div><button role="menuitem" data-act="profile">My profile</button><button role="menuitem" data-act="signout">Sign out</button></div></div></nav>`;
 }
 function hero({ title, sub, actions, back, slim, flat, kpi }) {
   return `<header class="hero ${slim ? 'hero--slim' : ''} ${flat ? 'hero--flat' : ''} ${kpi ? 'hero--kpi' : ''}">${back ? `<a class="back" href="${back[1]}">${I.back}${esc(back[0])}</a>` : ''}<div class="hero__row"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</div></header>`;
@@ -1012,17 +1046,19 @@ function hero({ title, sub, actions, back, slim, flat, kpi }) {
 const ROUTES = [];
 const route = (re, fn) => ROUTES.push([re, fn]);
 function render() {
+  /* запоминаем, где был фокус, чтобы вернуть его после перерисовки (клавиатурная навигация) */
+  const fe = document.activeElement, fkey = fe && fe !== document.body && fe.closest('#root') ? [...fe.attributes].filter(x => x.name.startsWith('data-') || x.name === 'id').map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
   const h = S.route || START[S.role];
   const want = h.startsWith('#/t/') ? 'teacher' : h.startsWith('#/s/') ? 'student' : 'admin'; S.role = want;
   let out = null; for (const [re, fn] of ROUTES) { const m = h.match(re); if (m) { out = fn(...m.slice(1)); break; } }
   if (out == null) { S.route = START[S.role]; return render(); }
   if (out.redirect) { S.route = out.redirect; return render(); }
-  const svc = `<div class="svc noprint"><b>Роль</b>${[['teacher','Учитель'],['student','Ученик'],['admin','Администратор']].map(([r, l]) => `<button data-act="role" data-r="${r}" aria-pressed="${S.role === r}">${l}</button>`).join('')}<i></i><b>Фон</b>${[['grey','Серый'],['white','Белый']].map(([v, l]) => `<button data-act="bg" data-v="${v}" aria-pressed="${S.bg === v}">${l}</button>`).join('')}<i></i><b>Классов</b>${[['few','Мало'],['many','Много']].map(([v, l]) => `<button data-act="manycls" data-v="${v}" aria-pressed="${(DB.classes.length > 3) === (v === 'many')}">${l}</button>`).join('')}${out.svc || '<i></i><span>Служебная полоса, не часть дизайна</span>'}</div>`;
+  const svc = `<div class="svc noprint"><b>Роль</b>${[['teacher','Учитель'],['student','Ученик'],['admin','Администратор']].map(([r, l]) => `<button data-act="role" data-r="${r}" aria-pressed="${S.role === r}">${l}</button>`).join('')}<i></i><b>Классов</b>${[['few','Мало'],['many','Много']].map(([v, l]) => `<button data-act="manycls" data-v="${v}" aria-pressed="${!!S.many === (v === 'many')}">${l}</button>`).join('')}${out.svc || '<i></i><span>Служебная полоса, не часть дизайна · данные демо сбрасываются при перезагрузке</span>'}</div>`;
   document.body.dataset.style = S.style;
-  document.body.dataset.bg = S.bg;
   document.getElementById('root').innerHTML = svc + `<div class="app ${out.nodock ? 'app--nodock' : ''}">${out.html}</div>` + (out.nodock ? '' : dock(out.nav));
   enhanceSelects();
   if (out.after) out.after();
+  if (fkey) { const back = document.querySelector('#root ' + fe.tagName.toLowerCase() + fkey); if (back) back.focus({ preventScroll:true }); }
 }
 /* Маршрут хранится в памяти: панель предпросмотра открывает файл как data-адрес, где адресная строка не меняется. */
 const go = h => { S.route = h; try { if (location.protocol !== 'data:') history.pushState(null, '', h); } catch (e) {} window.scrollTo(0, 0); render(); };
@@ -1037,7 +1073,6 @@ document.addEventListener('click', e => {
   const fn = ACT[el.dataset.act]; if (fn) { if (el.tagName === 'A') e.preventDefault(); fn(el, e); }
 });
 document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in]) IN[el.dataset.in](el.type === 'checkbox' ? el.checked : el.value, el); });
-ACT.bg = el => { S.bg = el.dataset.v; render(); };
 ACT.role = el => go(START[el.dataset.r]);
 const dlg = () => document.getElementById('dlg');
 function openDlg(html, small) { const d = dlg(); d.className = small === true ? 'sm' : (small || ''); d.innerHTML = `<div class="dlg">${html}</div>`; enhanceSelects(d); d.showModal(); }
@@ -1089,21 +1124,21 @@ const viewToggle = (act, cur) => `<div class="vt" role="group" aria-label="View"
 let UID = 100; const uid = p => p + (++UID);
 function qIssues(q) {
   const out = []; if (!q.text.trim()) out.push('Question text is empty');
-  if (isTable(q)) { if (q.rows.length < 2 || q.cols.length < 2) out.push('A table needs at least 2 rows and 2 columns'); const miss = q.rows.filter(r => !(q.key[r.id] || []).length).length; if (miss) out.push(`No correct answer in ${plural(miss, 'row')}`); }
-  else { if (q.options.length < 2) out.push('At least 2 options are needed'); if (isImg(q) && q.options.some(x => !x.label)) out.push('Every option needs a picture'); if (q.type !== 'order' && !q.key.length) out.push('No correct answer marked'); }
+  if (isTable(q)) { if (q.rows.length < 2 || q.cols.length < 2) out.push('A table needs at least 2 rows and 2 columns'); if ([...q.rows, ...q.cols].some(x => !String(x.label || '').trim())) out.push('Every row and column needs a name'); const miss = q.rows.filter(r => !(q.key[r.id] || []).length).length; if (miss) out.push(`No correct answer in ${plural(miss, 'row')}`); }
+  else { if (q.options.length < 2) out.push('At least 2 options are needed'); if (!isImg(q) && q.options.some(x => !String(x.label || '').trim())) out.push('Every option needs text'); if (isImg(q) && q.options.some(x => !x.label)) out.push('Every option needs a picture'); if (q.type !== 'order' && !q.key.length) out.push('No correct answer marked'); }
   return out;
 }
 function testIssues(t) {
   const out = []; if (!t.questions.length) out.push('No questions yet');
   const bad = t.questions.filter(q => qIssues(q).length).length; if (bad) out.push(`${plural(bad, 'question')} incomplete`);
-  if (scale(t.scale)?.archived && !t.locked) out.push('Scale archived. Pick an active one');
+  if (DB.scaleMode !== 'one' && scale(t.scale)?.archived && !t.locked) out.push('Scale archived. Pick an active one');
   return out;
 }
 function refresh(t) { if (t.status === 'Draft' || t.status === 'Ready') t.status = testIssues(t).filter(x => !x.startsWith('Scale')).length ? 'Draft' : 'Ready'; return t; }
-/* статус по жизни теста: Draft (ещё не назначен, с ошибками или без) → Opened → Closed, плюс Archived */
-const phase = t => t.status === 'Assigned' ? (t.assign.some(a => a.open) ? 'Opened' : 'Closed') : t.status === 'Ready' ? 'Draft' : t.status;
-const PHASES = ['Draft','Opened','Closed','Archived'];
-const ST_TIP = { All:'Every test in this folder and year.', Draft:'Not assigned yet, so you can still edit it. You can assign it once it has no issues.', Opened:'Assigned. At least one class can take it now. Read-only.', Closed:'Assigned, but no class can take it now. Read-only.', Archived:'Hidden from classes and new assignments. Read-only.' };
+/* статус по жизни теста: Draft (ещё не назначен, с ошибками или без) → Open → Closed, плюс Archived */
+const phase = t => t.status === 'Assigned' ? (t.assign.some(a => a.open) ? 'Open' : 'Closed') : t.status === 'Ready' ? 'Draft' : t.status;
+const PHASES = ['Draft','Open','Closed','Archived'];
+const ST_TIP = { All:'Every test in this course and grade.', Draft:'Not assigned yet, so you can still edit it. You can assign it once it has no issues.', Open:'Assigned. At least one class can take it now. Read-only.', Closed:'Assigned, but no class can take it now. Read-only.', Archived:'Hidden from classes and new assignments. Read-only.' };
 const stTag = ph => `<span class="${stClass(ph)} tip" tabindex="0" data-tip="${ST_TIP[ph]}">${ph}</span>`;
 /* почему нельзя назначить: иконка и короткая причина, полный список — в подсказке */
 const whyTag = iss => `<span class="why tip" tabindex="0" data-tip="Can’t assign yet: ${esc(iss.join('. '))}.">${I.warn}<span class="why__t">${esc(iss[0].startsWith('Scale') ? 'Scale archived' : iss[0])}${iss.length > 1 ? ' +' + (iss.length - 1) : ''}</span></span>`;
@@ -1118,7 +1153,7 @@ const attemptsFor = (st, t, c) => DB.attempts.filter(a => a.student === st && a.
 /* ---- 1 Home ---- */
 route(/^#\/t\/home$/, () => {
   const recent = DB.attempts.filter(a => a.state === 'Completed').slice(-6).reverse();
-  const open = DB.tests.filter(t => phase(t) === 'Opened'), pr = open.reduce((x, t) => { const p = progress(t); x.d += p.done; x.t += p.total; return x; }, { d:0, t:0 });
+  const open = DB.tests.filter(t => phase(t) === 'Open'), pr = open.reduce((x, t) => { const p = progress(t); x.d += p.done; x.t += p.total; return x; }, { d:0, t:0 });
   const kpi = [['classes', DB.classes.length, 'classes', DB.classes.map(c => c.name).join(' · ')], ['students', myStudents(), 'students', DB.classes.map(c => c.students.length).join(' · ') + ' per class'],
     ['tests', DB.tests.length, 'tests', `${DB.tests.filter(t => phase(t) === 'Draft').length} drafts, ${DB.tests.filter(t => phase(t) === 'Draft' && !testIssues(t).length).length} ready to assign`], ['open', open.length, 'tests open now', `${pr.d} of ${pr.t} students finished`]];
   return { nav:'#/t/home', html: hero({ title:'Good morning, Elena', sub:'Two classes have open tests today. Five results came in since Friday.', flat:true, kpi:true })
@@ -1131,7 +1166,7 @@ route(/^#\/t\/home$/, () => {
 });
 
 /* Home, вариант «Неделя»: лента по дням и средний результат по тестам */
-const WEEK = [['Mon','30 Nov','2026-11-30'],['Tue','1 Dec','2026-12-01'],['Wed','2 Dec','2026-12-02'],['Thu','3 Dec','2026-12-03'],['Fri','4 Dec','2026-12-04']], TODAY = 3;
+const WEEK = [['Mon','Nov 30','2026-11-30'],['Tue','Dec 1','2026-12-01'],['Wed','Dec 2','2026-12-02'],['Thu','Dec 3','2026-12-03'],['Fri','Dec 4','2026-12-04']], TODAY = 3;
 function weekDays() {
   return WEEK.map(([wd, d, iso], i) => {
     const groups = {}; DB.attempts.filter(a => a.state === 'Completed' && a.date === d).forEach(a => { const k = a.test + '|' + a.cls; (groups[k] = groups[k] || []).push(a); });
@@ -1150,7 +1185,7 @@ function avgBars() {
 }
 ACT.kpi = el => { const k = el.dataset.k;
   if (k === 'classes' || k === 'students') { S.fold.students = false; S.scrollStudents = k === 'students'; go('#/t/classes'); return; }
-  S.f = { subject:'all', year:'all', status: k === 'open' ? 'Opened' : 'All', q:'' }; go('#/t/tests'); };
+  S.f = { subject:'all', year:'all', status: k === 'open' ? 'Open' : 'All', q:'' }; go('#/t/tests'); };
 ACT.homeres = el => { S.resTest = el.dataset.t; S.resCls = el.dataset.c; S.resStudent = null; go('#/t/results'); };
 
 /* ---- 2 My Classes ---- */
@@ -1159,42 +1194,68 @@ const tempPass = () => WORDS[Math.floor(Math.random() * WORDS.length)] + '-' + (
 const userName = name => { const base = name.trim().toLowerCase().replace(/[^a-z\s.-]/g, '').replace(/\s+/g, '.').slice(0, 28) || 'student'; let u = base, n = 2; const taken = Object.values(DB.students).map(s => s.username); while (taken.includes(u)) u = base + n++; return u; };
 ['nora','sam','ivo'].forEach(id => DB.students[id].temp = tempPass());
 route(/^#\/t\/classes$/, () => {
-  if (S.cls !== 'all' && !DB.classes.some(k => k.id === S.cls)) S.cls = 'all';
-  const ALL = S.cls === 'all', c = ALL ? { id:'all', name:'all classes', students: DB.classes.flatMap(k => k.students) } : cls(S.cls);
-  const dense = DB.classes.length > 3;
+  if (S.cls !== 'all' && !DB.classes.some(k => k.id === S.cls && !k.archived)) S.cls = 'all';
+  const ALL = S.cls === 'all', c = ALL ? { id:'all', name:'all classes', students: DB.classes.filter(k => !k.archived).flatMap(k => k.students) } : cls(S.cls);
+  const dense = !!S.many;
   /* размер подбирает fitClasses(): крупно → обычно → мельче → мельче с подписью «8 / 4» */
-  const card = (id, name, st, op, s) => { const full = `${plural(st, 'student')} · ${plural(op, 'open test')}`;
-    return `<button class="scard scard--wide" data-act="cls" data-id="${id}" aria-pressed="${S.cls === id}" style="--c1:${s.c1};--c2:${s.c2}" aria-label="${name}, ${full}"><span class="orn">${orn(s.orn, s.c1)}</span><span class="nm">${name}</span><span class="sub" title="${full}"><span class="sub__f">${full}</span><span class="sub__s">${st} / ${op}</span></span></button>`; };
+  const card = (id, name, st, op, s, sec) => { const full = `${plural(st, 'student')} · ${plural(op, 'open test')}`, short = `${st} / ${op}`; /* номер секции уже в названии (Math 7.1) */
+    return `<button class="scard scard--wide" data-act="cls" data-id="${id}" aria-pressed="${S.cls === id}" style="--c1:${s.c1};--c2:${s.c2}" aria-label="${name}, ${full}"><span class="orn">${orn(s.orn, s.c1)}</span><span class="nm">${name}</span><span class="sub" title="${full}"><span class="sub__f">${plural(st, 'student')}<br>${plural(op, 'open test')}</span><span class="sub__s">${short}</span></span></button>`; };
   const openIn = id => DB.tests.filter(t => t.assign.some(a => (id === 'all' || a.cls === id) && a.open)).length;
   const cards = card('all', 'All classes', myStudents(), openIn('all'), { c1:'#12181B', c2:'#E1ECF3', orn:'plain' })
-    + DB.classes.map((k, i) => card(k.id, 'Class ' + k.name, k.students.length, openIn(k.id), DB.subjects[[1, 4, 2][i % 3]])).join('');
+    + DB.classes.filter(k => !k.archived).map(k => card(k.id, k.name, k.students.length, openIn(k.id), subj(k.course), k.section)).join('');
   const mine = DB.tests.filter(t => t.status !== 'Archived' && t.assign.some(a => ALL || a.cls === c.id));
   const subs = DB.subjects.filter(s => mine.some(t => t.subject === s.id));
   if (S.clsSub !== 'all' && !subs.some(s => s.id === S.clsSub)) S.clsSub = 'all';
-  const shown = mine.filter(t => S.clsSub === 'all' || t.subject === S.clsSub);
+  const cq = (S.cq || '').trim().toLowerCase(), sq = (S.sq || '').trim().toLowerCase();
+  const shown = mine.filter(t => (S.clsSub === 'all' || t.subject === S.clsSub) && (!cq || t.title.toLowerCase().includes(cq)));
+  const roster = c.students.filter(id => !sq || (DB.students[id].name + ' ' + DB.students[id].username).toLowerCase().includes(sq));
   const fold = (k, title) => `<h2 class="h2" style="margin:0"><button class="fold" data-act="fold" data-k="${k}" aria-expanded="${!S.fold[k]}">${I.down}${title}</button></h2>`;
-  const ctests = `<section class="sect"><div class="toolbar lvl2">${fold('tests', `Tests for ${c.name}`)}${S.fold.tests ? `<span class="muted small">${plural(mine.length, 'test')}, hidden</span></div></section>` : `<div class="seg" role="group" aria-label="Subject"><button data-act="clssub" data-id="all" aria-pressed="${S.clsSub === 'all'}">All subjects<small>${mine.length}</small></button>${subs.map(s => `<button data-act="clssub" data-id="${s.id}" aria-pressed="${S.clsSub === s.id}"><i style="background:${s.c1}"></i>${s.name}<small>${mine.filter(t => t.subject === s.id).length}</small></button>`).join('')}</div></div>
-    <div class="sheet"><table><thead><tr><th>Title</th>${ALL ? '<th class="c">Class</th>' : ''}<th>Type</th><th class="c">Time</th><th class="c">Access</th><th class="c">Completed</th><th></th></tr></thead><tbody>${shown.length ? shown.flatMap(t => t.assign.filter(a => ALL || a.cls === c.id).map(a => [t, a])).map(([t, a]) => { const s = subj(t.subject), k = cls(a.cls), open = a.open, done = new Set(DB.attempts.filter(x => x.test === t.id && x.cls === a.cls).map(x => x.student)).size;
-      return `<tr class="click" data-act="opent" data-id="${t.id}" style="--c1:${s.c1}"><td><div class="ttl"><div><strong>${esc(t.title)}</strong><small><i></i>${s.name}${t.year ? ' · Year ' + t.year : ''}</small></div></div></td>${ALL ? `<td class="c">${k.name}</td>` : ''}<td>${t.type === 'Final' ? '<b style="font-weight:600">Final assessment</b>' : 'Practice'}</td><td class="c">${timeTxt(t)}</td><td class="c"><span class="st ${open ? 'st--open' : 'st--closed'}">${open ? 'Opened' : 'Closed'}</span>${open && a.due ? `<small class="due ${dueDays(a.due) <= 1 ? 'due--soon' : ''}">${dueTxt(a.due)}</small>` : ''}</td><td class="c">${done} of ${k.students.length}</td><td><div class="rowact"><a class="link" href="#/t/results" data-act="toresc" data-id="${t.id}" data-c="${a.cls}">Results</a></div></td></tr>`; }).join('') : `<tr><td colspan="${ALL ? 7 : 6}" class="empty">No tests are assigned to ${ALL ? 'your classes' : c.name} yet. Assign one from My Tests.</td></tr>`}</tbody></table></div></section>`}`;
+  const ctests = `<section class="sect"><div class="toolbar lvl2">${fold('tests', `Tests for ${c.name}`)}${S.fold.tests ? `<span class="muted small">${plural(mine.length, 'test')}, hidden</span></div></section>` : `<div class="seg" role="group" aria-label="Course"><button data-act="clssub" data-id="all" aria-pressed="${S.clsSub === 'all'}">All courses<small>${mine.length}</small></button>${subs.map(s => `<button data-act="clssub" data-id="${s.id}" aria-pressed="${S.clsSub === s.id}"><i style="background:${s.c1}"></i>${s.name}<small>${mine.filter(t => t.subject === s.id).length}</small></button>`).join('')}</div><span class="spacer"></span><label class="search">${I.search}<input type="search" placeholder="Search tests by title" aria-label="Search tests" data-in="cq" value="${esc(S.cq || '')}"></label></div>
+    <div class="sheet"><table><thead><tr><th>Title</th>${ALL ? '<th class="c">Class</th>' : ''}<th>Type</th><th class="c">Time</th><th class="c">Access</th><th class="c">Completed</th><th></th></tr></thead><tbody>${shown.length ? shown.flatMap(t => t.assign.filter(a => ALL || a.cls === c.id).map(a => [t, a])).map(([t, a]) => { const s = subj(t.subject), k = cls(a.cls), open = a.open, done = doneIn(t, a.cls);
+      return `<tr class="click" data-act="opent" data-id="${t.id}" style="--c1:${s.c1}"><td><div class="ttl"><div><strong>${esc(t.title)}</strong><small><i></i>${s.name}</small></div></div></td>${ALL ? `<td class="c">${k.name}</td>` : ''}<td>${t.type === 'Final' ? '<b style="font-weight:600">Test</b>' : typeTxt(t)}</td><td class="c">${timeTxt(t)}</td><td class="c"><span class="st ${open ? 'st--open' : 'st--closed'}">${open ? 'Open' : 'Closed'}</span>${open && a.due ? `<small class="due ${dueDays(a.due) <= 1 ? 'due--soon' : ''}">${dueTxt(a.due)}</small>` : ''}</td><td class="c">${done} of ${k.students.length}</td><td><div class="rowact"><a class="link" href="#/t/results" data-act="toresc" data-id="${t.id}" data-c="${a.cls}">Results</a></div></td></tr>`; }).join('') : cq ? `<tr><td colspan="${ALL ? 7 : 6}" class="empty">No tests match your search. <button class="link" data-act="cqclr">Clear search</button></td></tr>` : `<tr><td colspan="${ALL ? 7 : 6}" class="empty">No tests are assigned to ${ALL ? 'your classes' : c.name} yet. Assign one from My tests.</td></tr>`}</tbody></table></div></section>`}`;
   const added = S.added && S.added.cls === c.id && !ALL ? note('ok', `<b>${plural(S.added.n, 'student')} added to ${c.name}.</b> Each has a username and a temporary password. <button class="link" data-act="cards">Print their sign-in cards</button>`, I.check) : '';
-  return { nav:'#/t/classes', html: hero({ title:'My classes', actions:`<button class="btn btn--lime" data-act="soon">${I.plus}New class</button>` }) + `<div class="lift" id="clsLift">${cards}</div><div class="body">${added}
-    ${ctests}<section class="sect" id="students"><div class="toolbar">${fold('students', ALL ? 'All students' : `Students in ${c.name}`)}${S.fold.students ? `<span class="muted small">${plural(c.students.length, 'student')}, hidden</span>` : ''}<span class="spacer"></span>${ALL ? '<span class="muted small">Pick a class to add students or print sign-in cards</span>' : `<button class="btn btn--ghost" data-act="cards">Print sign-in cards</button><button class="btn btn--dark" data-act="addst">${I.plus}Add students</button>`}</div>
-    ${S.fold.students ? '' : `<div class="sheet"><table><thead><tr><th>Student</th>${ALL ? '<th>Class</th>' : ''}<th>Username</th><th>Password</th><th></th></tr></thead><tbody>${c.students.map(id => { const s = DB.students[id];
-      return `<tr><td><strong>${esc(s.name)}</strong></td>${ALL ? `<td>${DB.classes.find(k => k.students.includes(id)).name}</td>` : ''}<td>${esc(s.username)}</td><td>${s.temp ? '<span class="st st--assigned">Temporary, not changed yet</span>' : '<span class="muted">Set by student</span>'}</td><td><div class="rowact"><button class="link" data-act="resetpw" data-id="${id}">Reset password</button></div></td></tr>`; }).join('')}</tbody></table></div>`}</section></div>`,
+  return { nav:'#/t/classes', html: hero({ title:'My classes', actions:`<button class="btn btn--lime" data-act="newsec">${I.plus}New class</button>` }) + `<div class="lift" id="clsLift">${cards}</div><div class="body">${added}
+    ${ctests}<section class="sect" id="students"><div class="toolbar">${fold('students', ALL ? 'All students' : `Students in ${c.name}`)}${S.fold.students ? `<span class="muted small">${plural(c.students.length, 'student')}, hidden</span>` : `<label class="search">${I.search}<input type="search" placeholder="Search by name or username" aria-label="Search students" data-in="csq" value="${esc(S.sq || '')}"></label>`}<span class="spacer"></span>${ALL ? '<span class="muted small">Pick a class to add students or print sign-in cards</span>' : `<button class="btn btn--ghost" data-act="cards">Print sign-in cards</button><button class="btn btn--dark" data-act="addst">${I.plus}Add students</button>`}</div>
+    ${S.fold.students ? '' : `<div class="sheet"><table><thead><tr><th>Student</th><th class="c">Homeroom</th>${ALL ? '<th>Class</th>' : ''}<th>Username</th><th>Password</th><th></th></tr></thead><tbody>${roster.length ? '' : `<tr><td colspan="${ALL ? 6 : 5}" class="empty">No students match your search. <button class="link" data-act="sqclr">Clear search</button></td></tr>`}${roster.map(id => { const s = DB.students[id];
+      return `<tr><td><strong>${esc(s.name)}</strong></td><td class="c">${s.homeroom || '—'}</td>${ALL ? `<td>${DB.classes.find(k => k.students.includes(id)).name}</td>` : ''}<td>${esc(s.username)}</td><td>${s.temp ? '<span class="st st--assigned">Temporary, not changed yet</span>' : '<span class="muted">Set by student</span>'}</td><td><div class="rowact"><button class="link" data-act="resetpw" data-id="${id}">Reset password</button></div></td></tr>`; }).join('')}</tbody></table></div>`}</section></div>`,
     after: () => { fitClasses(); if (S.scrollStudents) { S.scrollStudents = false; document.getElementById('students')?.scrollIntoView({ behavior:'smooth', block:'start' }); } } };
 });
-function fitClasses() { const l = document.getElementById('clsLift'); if (!l) return;
+/* крупные слова в шапке подбираются по ширине: от крупного к компактному, первый вариант, что влез в нужное число строк */
+function fitLift(id, steps) { const l = document.getElementById(id); if (!l) return;
   const rows = () => new Set([...l.children].map(c => c.offsetTop)).size;
-  for (const [m, max] of [['big', 2], ['', 3], ['mid', 3], ['dense', 99]]) { l.className = 'lift' + (m ? ' lift--' + m : ''); if (rows() <= max) break; } }
-window.addEventListener('resize', fitClasses);
+  for (const [m, max] of steps) { l.className = 'lift' + (m ? ' lift--' + m : ''); if (rows() <= max) break; } }
+const fitClasses = () => fitLift('clsLift', [['big', 2], ['', 3], ['mid', 3], ['dense', 99]]);
+const fitSubjects = () => fitLift('subLift', [['big', 1], ['', 2], ['mid', 99]]);
+window.addEventListener('resize', () => { fitClasses(); fitSubjects(); });
+/* поиск в My classes: по тестам и по ученикам; после перерисовки курсор остаётся в конце строки */
+const keepCaret = k => { const el = document.querySelector(`[data-in=${k}]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+IN.cq = v => { S.cq = v; render(); keepCaret('cq'); };
+IN.csq = v => { S.sq = v; render(); keepCaret('csq'); };
+ACT.cqclr = () => { S.cq = ''; render(); };
+ACT.sqclr = () => { S.sq = ''; render(); };
 ACT.cls = el => { S.cls = el.dataset.id; S.clsSub = 'all'; render(); };
 ACT.clssub = el => { S.clsSub = el.dataset.id; render(); };
 ACT.toresc = (el, e) => { e.stopPropagation(); S.resTest = el.dataset.id; S.resCls = el.dataset.c; S.resStudent = null; go('#/t/results'); };
 ACT.soon = () => toast('Not part of this prototype');
+/* новая секция курса: номер подставляется сам, учеников можно добавить сразу или позже */
+const nextSec = course => Math.max(0, ...DB.classes.filter(c => c.course === course).map(c => c.section)) + 1;
+ACT.newsec = () => { const c0 = DB.subjects[0];
+  openDlg(`<h2 class="h2">New class</h2>
+  <label class="field"><span>Course</span><select class="inp" data-in="nscourse">${DB.subjects.map(s => `<option value="${s.id}" data-c="${s.c1}">${s.name}</option>`).join('')}</select></label>
+  <p class="gap" id="nsName">The class will be called <b>${secName(c0.id, nextSec(c0.id))}</b>.</p>
+  <p class="muted small">You can add students right after creating it.</p>
+  <div class="dlg__f"><button class="btn btn--ghost" data-act="close">Cancel</button><button class="btn btn--dark" data-act="newsecgo">Create class</button></div>`, true); };
+IN.nscourse = v => { document.getElementById('nsName').innerHTML = `The class will be called <b>${secName(v, nextSec(v))}</b>.`; };
+ACT.newsecgo = () => { const v = document.querySelector('[data-in=nscourse]').value, n = nextSec(v), id = uid('sec'), nm = secName(v, n);
+  DB.classes.push({ id, course:v, section:n, name:nm, students:[] }); S.cls = id; dlg().close(); render(); toast(`${nm} created. Add students to it.`); };
 /* демо: много классов, чтобы видеть компактные карточки */
-const EXTRA = [['7c','7C',5],['8b','8B',6],['9a','9A',4],['9b','9B',5],['10a','10A',6],['10b','10B',4],['11a','11A',5]];
-const XN = ['Ada Hall','Ben Ortiz','Cleo Park','Dan Weiss','Elif Kaya','Finn Rossi','Gia Novak','Hugo Lind','Iris Bauer','Jan Kowal','Kira Moss','Liam Dale','Mia Sato','Noah Berg','Olga Petri','Pia Lund','Quinn Hale','Rosa Vidal','Sven Holm','Tara Quin','Uma Reyes','Vik Stone','Wes Ford','Yara Ali','Zoe Marsh','Ali Demir','Bea Costa','Cal Young','Dina Frey','Emil Strand','Fay Moreau','Gus Brandt','Hana Ito','Ilya Sorin','Jade Wolfe','Kai Larsen','Lia Conte','Milo Grant'];
-ACT.manycls = el => { const many = el?.dataset.v === 'many'; if (many === DB.classes.length > 3) return; if (!many) { DB.classes.splice(3); } else { let n = 0; EXTRA.forEach(([id, name, k]) => DB.classes.push({ id, name, students: Array.from({ length:k }, () => { const nm = XN[n++ % XN.length], sid = 'x' + n; DB.students[sid] = DB.students[sid] || { name:nm, username:userName(nm) }; return sid; }) })); } render(); };
+const EXTRA = [['m73','m7'],['m74','m7'],['m82','m8'],['m62','m6']];
+const BASE_CLS = 4;
+/* демо «много классов»: добавляем и убираем только демо-секции, созданные вручную не трогаем */
+ACT.manycls = el => { const many = el?.dataset.v === 'many'; if (many === !!S.many) return; S.many = many;
+  if (!many) DB.classes = DB.classes.filter(c => !EXTRA.some(([id]) => id === c.id));
+  else EXTRA.forEach(([id, course]) => { const sec = nextSec(course); const c = subj(course), st = mk(20 + (sec * 3) % 6); st.forEach((x, i) => { DB.students[x].grade = c.grade; DB.students[x].homeroom = HR[c.grade][i % HR[c.grade].length]; }); DB.classes.push({ id, course, section:sec, name:secName(course, sec), students: st }); });
+  render(); };
 ACT.fold = el => { S.fold[el.dataset.k] = !S.fold[el.dataset.k]; render(); };
 ACT.resetpw = el => { const s = DB.students[el.dataset.id];
   openDlg(`<h2 class="h2">Reset password for ${esc(s.name)}?</h2><p>The current password stops working at once. You get a new temporary password to hand over, and the student sets their own at the next sign-in.</p>
@@ -1202,7 +1263,7 @@ ACT.resetpw = el => { const s = DB.students[el.dataset.id];
 ACT.resetgo = el => { const s = DB.students[el.dataset.id]; s.temp = tempPass(); dlg().close(); render();
   toast(`Password reset for ${esc(s.name)}. New temporary password: <code>${s.temp}</code><button class="link" data-act="copypw" data-v="${s.temp}">Copy</button>`, { html:true, ms:8000 }); };
 ACT.copypw = el => { const done = t => { el.textContent = t; }; try { navigator.clipboard.writeText(el.dataset.v).then(() => done('Copied'), () => done('Copy it by hand')); } catch (e) { done('Copy it by hand'); } };
-ACT.addst = () => openDlg(`<h2 class="h2">Add students to class ${cls(S.cls).name}</h2>
+ACT.addst = () => openDlg(`<h2 class="h2">Add students to ${cls(S.cls).name}</h2>
   <label class="field"><span>Names, one per line</span><textarea class="inp" rows="7" data-in="names" placeholder="Anna Keller&#10;Jonas Meyer&#10;Sofia Marin"></textarea><small>Usernames and temporary passwords are created for you. Students change the password at first sign-in.</small></label>
   <div id="namesPrev" class="gap muted small">Nothing to add yet.</div>
   <div class="dlg__f"><button class="btn btn--ghost" data-act="close">Cancel</button><button class="btn btn--dark" data-act="addgo" id="addgo" disabled>Add students</button></div>`);
@@ -1213,7 +1274,7 @@ IN.names = v => { NAMES = v.split('\n').map(s => s.trim()).filter(Boolean).slice
 ACT.addgo = () => { const c = cls(S.cls); NAMES.forEach(name => { const id = uid('st'); DB.students[id] = { name, username: userName(name), temp: tempPass() }; c.students.push(id); });
   S.added = { cls: c.id, n: NAMES.length }; NAMES = []; dlg().close(); render(); };
 ACT.cards = () => { const c = cls(S.cls); const list = c.students.map(id => DB.students[id]).filter(s => s.temp);
-  openDlg(`<div class="toolbar noprint"><h2 class="h2" style="margin:0">Sign-in cards, class ${c.name}</h2><span class="spacer"></span><button class="btn btn--ghost" data-act="close">Close</button><button class="btn btn--dark" data-act="print">Print ${plural(list.length, 'card')}</button></div>
+  openDlg(`<div class="toolbar noprint"><h2 class="h2" style="margin:0">Sign-in cards, ${c.name}</h2><span class="spacer"></span><button class="btn btn--ghost" data-act="close">Close</button><button class="btn btn--dark" data-act="print">Print ${plural(list.length, 'card')}</button></div>
   <p class="muted noprint" style="margin-bottom:18px">Cut along the dashed lines and hand one to each student. Students who already changed their password are not included.</p>
   <div class="tags">${list.map(s => `<div class="tagcard"><strong>${esc(s.name)}</strong><div class="small muted">Username</div><code>${esc(s.username)}</code><div class="small muted" style="margin-top:6px">Temporary password</div><code>${esc(s.temp)}</code></div>`).join('') || '<p class="muted">No students with a temporary password.</p>'}</div>`); };
 ACT.print = () => window.print();
@@ -1229,21 +1290,26 @@ route(/^#\/t\/tests$/, () => {
   if (f.year !== 'all' && !years.includes(f.year)) f.year = 'all';
   const rows = catRows();
   const cur = f.subject === 'all' ? all : subj(f.subject);
-  const level2 = `<div class="toolbar lvl2"><h2 class="h2" style="margin:0">${cur.name}</h2><div class="seg" role="group" aria-label="Year"><button data-act="fyear" data-y="all" aria-pressed="${f.year === 'all'}">All years<small>${inSubj.length}</small></button>${years.map(y => `<button data-act="fyear" data-y="${y}" aria-pressed="${f.year === y}">Year ${y}<small>${inSubj.filter(t => t.year === y).length}</small></button>`).join('')}</div></div>`;
-  return { nav:'#/t/tests', html: hero({ title:'Test catalogue', actions:`<label class="hsearch" title="Search by title">${I.search}<input type="search" placeholder="Search by title" aria-label="Search tests by title" data-in="fq" value="${esc(f.q)}"></label><button class="btn btn--ondark" data-act="soon">New folder</button><button class="btn btn--lime" data-act="newtest">${I.plus}New test</button>` }) + `<div class="lift">${cards}</div><div class="body">${level2}
+  const level2 = `<div class="toolbar lvl2"><h2 class="h2" style="margin:0">${cur.name}</h2><div class="seg" role="group" aria-label="Grade" ${years.length > 1 ? '' : 'hidden'}><button data-act="fyear" data-y="all" aria-pressed="${f.year === 'all'}">All grades<small>${inSubj.length}</small></button>${years.map(y => `<button data-act="fyear" data-y="${y}" aria-pressed="${f.year === y}">Grade ${y}<small>${inSubj.filter(t => t.year === y).length}</small></button>`).join('')}</div></div>`;
+  return { nav:'#/t/tests', html: hero({ title:'Test catalog', actions:`<label class="hsearch" title="Search by title">${I.search}<input type="search" placeholder="Search by title" aria-label="Search tests by title" data-in="fq" value="${esc(f.q)}"></label><button class="btn btn--lime" data-act="newtest">${I.plus}New test</button>` }) + `<div class="lift" id="subLift">${cards}</div><div class="body">${level2}
     <p class="qhint" id="qhint" ${q ? '' : 'hidden'}>${qHint(rows.length)}</p>
     <div class="tabline tabline--${S.tabv}">${S.tabv === 'drop' ? `<label class="field fstat"><span>Status</span><select class="inp" data-in="fststat">${['All', ...PHASES].map(s => `<option value="${s}" ${f.status === s ? 'selected' : ''}>${s === 'All' ? 'All statuses' : s} (${stCount(s)})</option>`).join('')}</select></label>`
       : `<div class="ftabs" role="group" aria-label="Status">${['All', ...PHASES].map(s => `<button class="tip tip--b" data-tip="${ST_TIP[s]}" data-act="fst" data-s="${s}" aria-pressed="${f.status === s}">${s}<span class="ftabs__n">(${stCount(s)})</span></button>`).join('')}</div>`}
-      <div class="tabline__r"><label class="search">${I.search}<input type="search" placeholder="Search all tests by title" aria-label="Search all tests by title" data-in="fq" value="${esc(f.q)}"></label>${viewToggle('tview', S.tview)}</div></div>
-    ${S.tview === 'cards' ? `<div class="tcards tcards--t" id="tcardsT">${testCards(rows)}</div>` : `<div class="sheet"><table><thead><tr><th>Title</th><th>Type</th><th class="c">Scale</th><th class="c">Time</th><th class="c">Questions</th><th class="c">Status</th><th>Completed</th><th></th></tr></thead><tbody id="trows">${testRows(rows)}</tbody></table></div>`}</div>` };
+      <div class="tabline__r"><label class="search">${I.search}<input type="search" placeholder="Search by title" aria-label="Search all tests by title" data-in="fq" value="${esc(f.q)}"></label>${viewToggle('tview', S.tview)}</div></div>
+    ${S.tview === 'cards' ? `<div class="tcards tcards--t" id="tcardsT">${testCards(rows)}</div>` : `<div class="sheet"><table><thead><tr><th>Title</th><th>Type</th><th class="c">Scale</th><th class="c">Time</th><th class="c">Questions</th><th class="c">Status</th><th>Completed</th><th></th></tr></thead><tbody id="trows">${testRows(rows)}</tbody></table></div>`}</div>`, after: fitSubjects };
 });
-const qHint = n => `${plural(n, 'test')} found in all folders, years and statuses. <button class="link" data-act="clrq">Clear search</button>`;
+/* поиск ищет внутри выбранных фильтров; если там пусто, а в других есть — ссылка «искать во всех» */
+const qAll = () => { const q = S.f.q.trim().toLowerCase(); return DB.tests.filter(t => t.title.toLowerCase().includes(q)).length; };
+const qHint = n => { const all = qAll(), scoped = S.f.subject !== 'all' || S.f.year !== 'all' || S.f.status !== 'All';
+  return n ? `${plural(n, 'test')} found${scoped ? ' with the current filters' : ''}. <button class="link" data-act="clrq">Clear search</button>`
+    : all ? `Nothing found with the current filters. <button class="link" data-act="qall">Search all tests (${all})</button>` : `No tests match this title. <button class="link" data-act="clrq">Clear search</button>`; };
+ACT.qall = () => { Object.assign(S.f, { subject:'all', year:'all', status:'All' }); render(); };
 const stCount = st => DB.tests.filter(t => (S.f.subject === 'all' || t.subject === S.f.subject) && (S.f.year === 'all' || t.year === S.f.year) && (st === 'All' || phase(t) === st)).length;
-const catRows = () => { const f = S.f, q = f.q.trim().toLowerCase(); if (q) return DB.tests.filter(t => t.title.toLowerCase().includes(q)); return DB.tests.filter(t => (f.subject === 'all' || t.subject === f.subject) && (f.year === 'all' || t.year === f.year) && (f.status === 'All' || phase(t) === f.status) ); };
+const catRows = () => { const f = S.f, q = f.q.trim().toLowerCase(); return DB.tests.filter(t => (f.subject === 'all' || t.subject === f.subject) && (f.year === 'all' || t.year === f.year) && (f.status === 'All' || phase(t) === f.status) && (!q || t.title.toLowerCase().includes(q))); };
 function testCards(rows) {
   return rows.length ? rows.map(t => { const s = subj(t.subject), iss = testIssues(t), ph = phase(t), p = progress(t);
-    return `<article class="tcard tcard--click" data-act="opent" data-id="${t.id}" style="--c1:${s.c1}"><span class="orn"></span><div class="tcard__b"><div class="small muted">${s.name}${t.path ? ' → ' + t.path : ''}${t.year ? ' · Year ' + t.year : ''}</div><h2 class="h2" style="margin:2px 0 6px">${esc(t.title)}</h2>
-      <div class="small muted">${t.type === 'Final' ? 'Final assessment' : 'Practice'} · ${scale(t.scale)?.name ?? '—'} · ${timeTxt(t)} · ${plural(t.questions.length, 'question')}</div>${iss.length ? `<span class="warn">${I.warn}${iss[0]}</span>` : ''}
+    return `<article class="tcard tcard--click" data-act="opent" data-id="${t.id}" style="--c1:${s.c1}"><span class="orn"></span><div class="tcard__b"><div class="small muted">${s.name}</div><h2 class="h2" style="margin:2px 0 6px">${esc(t.title)}</h2>
+      <div class="small muted">${typeTxt(t)} · ${scale(t.scale)?.name ?? '—'} · ${timeTxt(t)} · ${plural(t.questions.length, 'question')}</div>${iss.length ? `<span class="warn">${I.warn}${iss[0]}</span>` : ''}
       <div class="tcard__f"><span style="white-space:nowrap">${stTag(ph)}</span>${t.assign.length ? `<div class="prog"><span class="prog__n"><b>${p.done}</b> of ${p.total} students</span><span class="prog__bar"><i style="width:${p.pct}%"></i></span></div>` : ''}<span class="spacer"></span>
         ${ph === 'Draft' ? assignBtn(t, iss) : t.assign.length ? `<a class="link" href="#/t/results" data-act="tores" data-id="${t.id}">Results</a>` : ''}</div></div></article>`; }).join('')
     : '<p class="empty">No tests match. Clear the search or pick another status.</p>';
@@ -1251,8 +1317,8 @@ function testCards(rows) {
 ACT.tview = el => { S.tview = el.dataset.v; render(); };
 function testRows(rows) {
   return rows.length ? rows.map(t => { const s = subj(t.subject), iss = testIssues(t), ph = phase(t), p = progress(t);
-    return `<tr class="click" data-act="opent" data-id="${t.id}" style="--c1:${s.c1}"><td><div class="ttl"><div><strong>${esc(t.title)}</strong><small><i></i>${s.name}${t.path ? ' → ' + t.path : ''}${t.year ? ' · Year ' + t.year : ''}</small></div></div></td>
-      <td>${t.type === 'Final' ? '<b style="font-weight:600">Final assessment</b>' : 'Practice'}</td><td class="c" style="white-space:nowrap">${scale(t.scale)?.name ?? '—'}</td><td class="c" style="white-space:nowrap">${timeTxt(t)}</td><td class="c">${t.questions.length}</td>
+    return `<tr class="click" data-act="opent" data-id="${t.id}" style="--c1:${s.c1}"><td><div class="ttl"><div><strong>${esc(t.title)}</strong><small><i></i>${s.name}</small></div></div></td>
+      <td>${t.type === 'Final' ? '<b style="font-weight:600">Test</b>' : typeTxt(t)}</td><td class="c" style="white-space:nowrap">${scale(t.scale)?.name ?? '—'}</td><td class="c" style="white-space:nowrap">${timeTxt(t)}</td><td class="c">${t.questions.length}</td>
       <td class="c" style="white-space:nowrap">${stTag(ph)}</td>
       <td>${t.assign.length ? `<div class="prog"><span class="prog__n"><b>${p.done}</b> of ${p.total} students</span><span class="prog__bar" role="img" aria-label="${p.pct}% completed"><i style="width:${p.pct}%"></i></span></div>` : ph === 'Draft' && iss.length ? whyTag(iss) : '<span class="muted">Not assigned yet</span>'}</td>
       <td><div class="rowact">${ph === 'Draft' ? assignBtn(t, iss) : t.assign.length ? `<a class="link" href="#/t/results" data-act="tores" data-id="${t.id}">Results</a>` : ''}</div></td></tr>`; }).join('')
@@ -1269,35 +1335,41 @@ ACT.clrq = () => { S.f.q = ''; render(); };
 ACT.opent = el => go(`#/t/test/${el.dataset.id}/settings`);
 ACT.stop = (el, e) => { e.stopPropagation(); go(el.getAttribute('href')); };
 ACT.tores = (el, e) => { e.stopPropagation(); const t = test(el.dataset.id); S.resTest = t.id; S.resCls = t.assign[0].cls; S.resStudent = null; go('#/t/results'); };
-ACT.newtest = () => { const id = uid('t'); DB.tests.unshift(T(id, S.f.subject === 'all' ? 'none' : S.f.subject, '', 'Untitled test', 'Practice', 's10', 30, null, 'Draft', [], [])); DB.tests[0].assign = []; DB.tests[0].year = S.f.year === 'all' ? null : S.f.year; go(`#/t/test/${id}/settings`); };
+ACT.newtest = () => { const id = uid('t'); DB.tests.unshift(T(id, S.f.subject === 'all' ? DB.subjects[0].id : S.f.subject, '', 'Untitled test', 'Practice', DB.scaleMode === 'one' ? DB.schoolScale : 'saf', 30, null, 'Draft', [], [])); DB.tests[0].assign = []; DB.tests[0].year = subj(DB.tests[0].subject).grade; toast('Demo: new tests and changes reset when you reload the page.'); go(`#/t/test/${id}/settings`); };
 
 /* ---- 4, 5 Editor ---- */
 function editorHero(t, tab) {
   refresh(t); const iss = testIssues(t);
-  return hero({ slim:true, flat:true, back:['My Tests', '#/t/tests'], title: esc(t.title) || 'Untitled test',
-    sub: `<span class="${stClass(phase(t))}">${phase(t)}</span>&nbsp; ${plural(t.questions.length, 'question')} · ${t.questions.reduce((s, q) => s + q.weight, 0)} points${iss.length ? ` · ${esc(iss.join(' · '))}` : ''}`,
-    actions: `${t.locked ? '<button class="btn btn--ondark" data-act="copyt">Make a copy</button>' : ''}<a class="btn btn--ondark" href="#/t/test/${t.id}/preview">Preview as student</a><a class="btn btn--lime" href="#/t/test/${t.id}/assign" ${iss.length || t.status === 'Archived' ? 'aria-disabled="true" style="opacity:.45;pointer-events:none"' : ''}>${t.locked ? 'Assign to more classes' : 'Assign'}</a>` })
+  return hero({ slim:true, flat:true, back:['My tests', '#/t/tests'], title: esc(t.title) || 'Untitled test',
+    sub: `<span class="${stClass(phase(t))}">${phase(t)}</span>&nbsp; ${plural(t.questions.length, 'question')} · ${plural(t.questions.reduce((s, q) => s + q.weight, 0), 'point')}${iss.length ? ` · ${esc(iss.join(' · '))}` : ''}`,
+    actions: `<button class="btn btn--ondark" data-act="tarch">${t.status === 'Archived' ? 'Restore from archive' : 'Archive'}</button>${t.locked ? '<button class="btn btn--ondark" data-act="copyt">Make a copy</button>' : ''}<a class="btn btn--ondark" href="#/t/test/${t.id}/preview">Preview as student</a><a class="btn btn--lime" href="#/t/test/${t.id}/assign" ${iss.length || t.status === 'Archived' ? 'aria-disabled="true" style="opacity:.45;pointer-events:none"' : ''}>${t.locked ? 'Assign to more classes' : 'Assign'}</a>` })
     + `<div class="body"><div class="tabs" role="tablist"><button role="tab" data-act="tab" data-t="settings" aria-selected="${tab === 'settings'}" aria-pressed="${tab === 'settings'}">Settings</button><button role="tab" data-act="tab" data-t="questions" aria-selected="${tab === 'questions'}" aria-pressed="${tab === 'questions'}">Questions</button></div>
     ${t.locked ? note('', `<b>Read-only after assignment.</b> Nothing in this test can change, so every student gets the same questions and is graded the same way. To change anything, even a typo, <button class="link" data-act="copyt">make a copy</button> and assign the copy.`, I.lock) : ''}`;
 }
 let CUR = null;
 ACT.tab = el => go(`#/t/test/${CUR}/${el.dataset.t}`);
+/* архив теста: новых попыток нет, результаты видны; после возврата доступ закрыт, пока учитель сам не откроет */
+ACT.tarch = () => { const t = test(CUR);
+  if (t.status === 'Archived') { t.status = t.assign.length ? 'Assigned' : 'Draft'; t.locked = !!t.assign.length; toast(t.assign.length ? 'Restored. Access stays closed until you open it for a class.' : 'Restored to drafts.'); render(); return; }
+  openDlg(`<h2 class="h2">Archive ${esc(t.title)}?</h2><p>Students can no longer start it in any class. Attempts in progress can be finished. The test and its results stay available in the Archived tab, and you can restore it later.</p>
+  <div class="dlg__f"><button class="btn btn--ghost" data-act="close">Cancel</button><button class="btn btn--dark" data-act="tarchgo">Archive</button></div>`, true); };
+ACT.tarchgo = () => { const t = test(CUR); t.status = 'Archived'; t.locked = true; t.assign.forEach(a => a.open = false); dlg().close(); toast('Test archived'); render(); };
 ACT.copyt = () => { const t = test(CUR), id = uid('t'); const c = JSON.parse(JSON.stringify(t)); Object.assign(c, { id, title: t.title + ' (copy)', status:'Draft', assign:[], locked:false, released:false, editedAfter:null, previewed:false }); DB.tests.unshift(c); toast('Copy created as a draft. You can edit it.'); go(`#/t/test/${id}/settings`); };
 const touch = () => {};
 route(/^#\/t\/test\/(\w+)\/settings$/, id => { const t = test(id); if (!t) return null; CUR = id; const L = t.locked ? 'disabled' : '';
   return { nav:'#/t/tests', html: editorHero(t, 'settings') + `<div class="sheet sheet--pad"><div class="grid2">
     <label class="field"><span>Title</span><input class="inp" data-in="ttitle" value="${esc(t.title)}" ${L}></label>
-    <label class="field"><span>Folder</span><select class="inp" data-in="tsubject" ${L}>${DB.subjects.map(s => `<option value="${s.id}" data-c="${s.c1}" ${t.subject === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}</select></label>
-    <label class="field"><span>Year</span><select class="inp" data-in="tyear" ${L}><option value="">Not set</option>${YEARS.map(y => `<option value="${y}" ${t.year === y ? 'selected' : ''}>Year ${y}</option>`).join('')}</select><small>Used to group tests inside a folder. It does not limit who you can assign the test to.</small></label>
-    <div class="field"><span>Test type</span><div class="seg"><button data-act="ttype" data-v="Practice" aria-pressed="${t.type === 'Practice'}" ${L}>Practice</button><button data-act="ttype" data-v="Final" aria-pressed="${t.type === 'Final'}" ${L}>Final assessment</button></div><small>${t.type === 'Final' ? 'One attempt. Students see their grade at once and the correct answers when you release them.' : 'Students see correct answers after every attempt.'}</small></div>
-    <label class="field"><span>Grading scale</span><select class="inp" data-in="tscale" ${L}>${DB.scales.filter(s => !s.archived || s.id === t.scale).map(s => `<option value="${s.id}" ${t.scale === s.id ? 'selected' : ''}>${s.name}${s.archived ? ' (archived)' : ''}</option>`).join('')}</select>${scale(t.scale)?.archived && !t.locked ? '<small style="color:var(--warn)">This scale is archived. Pick an active one before assigning.</small>' : '<small>The rules are saved with the test at first assignment.</small>'}</label>
+    <label class="field"><span>Course</span><select class="inp" data-in="tsubject" ${L}>${DB.subjects.map(s => `<option value="${s.id}" data-c="${s.c1}" ${t.subject === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}</select></label>
+    <div class="field"><span>Grade</span><input class="inp" value="${t.year ? 'Grade ' + t.year : '—'}" disabled aria-label="Grade"><small>Set by the course. Assign the test to one or more classes of this course.</small></div>
+    <div class="field"><span>Type</span><div class="seg">${[['Practice','Practice'],['Final','Test']].map(([v, l]) => `<button data-act="ttype" data-v="${v}" aria-pressed="${t.type === v}" ${L}>${l}</button>`).join('')}</div><small>${{ Final:'One attempt, always timed. Students see their grade at once and the correct answers when you release them.', Practice:'Students can retry. They see their grade and the correct answers after every attempt.' }[t.type]}</small></div>
+    <label class="field"><span>Grading scale</span>${DB.scaleMode === 'one' ? `<input class="inp" value="${esc(scale(DB.schoolScale).name)}" disabled><small>Your school uses one scale for every test and practice.</small>` : `<select class="inp" data-in="tscale" ${L}>${DB.scales.filter(s => !s.archived || s.id === t.scale).map(s => `<option value="${s.id}" ${t.scale === s.id ? 'selected' : ''}>${s.name}${s.archived ? ' (archived)' : ''}</option>`).join('')}</select>${scale(t.scale)?.archived && !t.locked ? '<small style="color:var(--warn)">This scale is archived. Pick an active one before assigning.</small>' : '<small>The grade thresholds are saved with the test when you assign it.</small>'}`}</label>
     <div class="field"><span>Time limit</span><div class="tbox ${L ? 'is-dis' : ''}"><button class="tbox__b" data-act="tstep" data-d="-5" aria-label="5 minutes less" ${L || (t.time == null || t.time <= 5 ? 'disabled' : '')}>−</button><span class="tbox__mid">${t.time == null ? '<span class="tbox__none">No time limit</span>' : `<input class="tbox__i" type="number" min="5" max="120" step="1" data-in="ttime" value="${t.time}" aria-label="Time limit, minutes" ${L}><span class="tbox__u">min</span>`}</span><button class="tbox__b" data-act="tstep" data-d="5" aria-label="5 minutes more" ${L || (t.time == null || t.time >= 120 ? 'disabled' : '')}>+</button><button class="tbox__dd" data-act="tpre" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose a common time" ${L}>${I.down}</button>
-      <ul class="tbox__list" role="listbox" hidden>${[10, 15, 20, 30, 45, 60, 90, 120].map(m => `<li role="option" tabindex="-1" data-act="tset" data-v="${m}" aria-selected="${t.time === m}">${m < 60 ? m + ' min' : m === 60 ? '1 hour' : m === 90 ? '1 h 30 min' : '2 hours'}</li>`).join('')}${t.type === 'Practice' ? `<li role="option" tabindex="-1" class="tbox__sep" data-act="tset" data-v="none" aria-selected="${t.time == null}">No time limit</li>` : ''}</ul></div><small>${t.type === 'Practice' ? 'From 5 to 120 minutes, or no limit for practice.' : 'From 5 to 120 minutes. A final assessment always has a time limit.'}</small></div>
-    <div class="field"><span>Attempts</span>${t.type === 'Final' ? '<input class="inp" value="One" disabled><small>A final assessment always has a single attempt.</small>' : `<div class="attrow"><div class="seg"><button data-act="tatt" data-v="0" aria-pressed="${t.attempts == null}" ${L}>Unlimited</button><button data-act="tatt" data-v="1" aria-pressed="${t.attempts != null}" ${L}>Limited</button></div>${t.attempts != null ? `<div class="tbox ${L ? 'is-dis' : ''}"><button class="tbox__b" data-act="astep" data-d="-1" aria-label="One attempt less" ${L || (t.attempts <= 1 ? 'disabled' : '')}>−</button><span class="tbox__mid"><input class="tbox__i" type="number" min="1" max="10" step="1" data-in="tattn" value="${t.attempts}" aria-label="Number of attempts" ${L}><span class="tbox__u">${t.attempts === 1 ? 'attempt' : 'attempts'}</span></span><button class="tbox__b" data-act="astep" data-d="1" aria-label="One attempt more" ${L || (t.attempts >= 10 ? 'disabled' : '')}>+</button><button class="tbox__dd" data-act="tpre" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose a common number" ${L}>${I.down}</button>
+      <ul class="tbox__list" role="listbox" hidden>${[10, 15, 20, 30, 45, 60, 90, 120].map(m => `<li role="option" tabindex="-1" data-act="tset" data-v="${m}" aria-selected="${t.time === m}">${m < 60 ? m + ' min' : m === 60 ? '1 hour' : m === 90 ? '1 h 30 min' : '2 hours'}</li>`).join('')}${t.type === 'Practice' ? `<li role="option" tabindex="-1" class="tbox__sep" data-act="tset" data-v="none" aria-selected="${t.time == null}">No time limit</li>` : ''}</ul></div><small>${t.type === 'Practice' ? 'From 5 to 120 minutes, or no limit for practice.' : 'From 5 to 120 minutes. A test always has a time limit.'}</small></div>
+    <div class="field"><span>Attempts</span>${t.type === 'Final' ? '<input class="inp" value="One" disabled><small>A test always has a single attempt.</small>' : `<div class="attrow"><div class="seg"><button data-act="tatt" data-v="0" aria-pressed="${t.attempts == null}" ${L}>Unlimited</button><button data-act="tatt" data-v="1" aria-pressed="${t.attempts != null}" ${L}>Limited</button></div>${t.attempts != null ? `<div class="tbox ${L ? 'is-dis' : ''}"><button class="tbox__b" data-act="astep" data-d="-1" aria-label="One attempt less" ${L || (t.attempts <= 1 ? 'disabled' : '')}>−</button><span class="tbox__mid"><input class="tbox__i" type="number" min="1" max="10" step="1" data-in="tattn" value="${t.attempts}" aria-label="Number of attempts" ${L}><span class="tbox__u">${t.attempts === 1 ? 'attempt' : 'attempts'}</span></span><button class="tbox__b" data-act="astep" data-d="1" aria-label="One attempt more" ${L || (t.attempts >= 10 ? 'disabled' : '')}>+</button><button class="tbox__dd" data-act="tpre" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose a common number" ${L}>${I.down}</button>
       <ul class="tbox__list" role="listbox" hidden>${[1, 2, 3, 5].map(n => `<li role="option" tabindex="-1" data-act="aset" data-v="${n}" aria-selected="${t.attempts === n}">${n === 1 ? '1 attempt' : n + ' attempts'}</li>`).join('')}</ul></div>` : ''}</div><small>${t.attempts != null ? 'From 1 to 10 attempts.' : 'Students can retake the test as often as they like.'}</small>`}</div>
   </div></div></div>` }; });
 IN.ttitle = v => { const t = test(CUR); if (t.locked) return; t.title = v; touch(t); document.querySelector('.hero h1').textContent = v || 'Untitled test'; };
-IN.tsubject = v => { test(CUR).subject = v; };
+IN.tsubject = v => { const t = test(CUR); t.subject = v; t.year = subj(v).grade; render(); };
 IN.tyear = v => { test(CUR).year = v ? +v : null; };
 IN.tscale = v => { test(CUR).scale = v; render(); };
 ACT.tstep = el => { const t = test(CUR); if (t.locked) return; t.time = Math.min(120, Math.max(5, t.time + +el.dataset.d)); render(); };
@@ -1308,7 +1380,7 @@ IN.ttime = v => { test(CUR).time = Math.min(120, Math.max(5, Math.round(+v) || 5
 IN.tattn = v => { test(CUR).attempts = Math.min(10, Math.max(1, Math.round(+v) || 1)); };
 ACT.astep = el => { const t = test(CUR); if (t.locked) return; t.attempts = Math.min(10, Math.max(1, t.attempts + +el.dataset.d)); render(); };
 ACT.aset = el => { const t = test(CUR); if (t.locked) return; t.attempts = +el.dataset.v; render(); };
-ACT.ttype = el => { const t = test(CUR); t.type = el.dataset.v; t.attempts = t.type === 'Final' ? 1 : null; if (t.type === 'Final' && t.time == null) t.time = 30; render(); };
+ACT.ttype = el => { const t = test(CUR); t.type = el.dataset.v; t.attempts = t.type === 'Practice' ? null : 1; if (t.type === 'Final' && t.time == null) t.time = 30; render(); };
 ACT.tatt = el => { test(CUR).attempts = el.dataset.v === '1' ? 3 : null; render(); };
 
 const FAM = { text:['radio-text','check-text'], img:['radio-img','check-img'], table:['radio-table','check-table'], order:['order'] };
@@ -1327,7 +1399,7 @@ function qEditor(t, q) {
   const L = t.locked ? 'disabled' : '', fam = famOf(q), iss = qIssues(q);
   const r = isRadio(q), mark = (on, attrs, label) => `<button class="mark ${r ? 'mark--r' : ''}" ${attrs} aria-pressed="${on}" aria-label="${label}" title="${label}" ${L}>${on && !r ? I.check : ''}</button>`;
   let body = '';
-  const tip = `<p class="muted small" style="margin-bottom:12px">Tick the correct ${r ? 'answer' : 'answers'}. Students see the options shuffled.${fam === 'img' ? ' Click a picture to open it full size. Drop a new image on a card to replace it.' : ''}</p>`;
+  const tip = `<p class="muted small" style="margin-bottom:12px">Select the correct ${r ? 'answer' : 'answers'}. Students see the options shuffled.${fam === 'img' ? ' Click a picture to open it full size. Drop a new image on a card to replace it.' : ''}</p>`;
   const addo = q.options ? `<button class="link addlink" data-act="addopt" ${L || (q.options.length >= 10 ? 'disabled' : '')}>Add option</button>` : '';
   if (fam === 'text') body = `<div class="h3">Options</div>${tip}` + q.options.map((x, i) => `<div class="optrow">${mark(q.key.includes(x.id), `data-act="key" data-o="${x.id}"`, 'Correct answer')}
       <input class="inp" data-in="opt" data-i="${i}" value="${esc(x.label)}" aria-label="Option ${i + 1}" ${L}>
@@ -1344,11 +1416,11 @@ function qEditor(t, q) {
   if (fam === 'table') body = `<div class="h3">Rows, columns and correct answers</div><table class="keygrid"><thead><tr><th class="muted small">Row \\ Column</th>${q.cols.map((c, i) => `<th><input class="inp inp--sm" data-in="col" data-i="${i}" value="${esc(c.label)}" aria-label="Column ${i + 1}" ${L}></th>`).join('')}</tr></thead><tbody>
       ${q.rows.map((r, i) => `<tr><td><input class="inp inp--sm" data-in="row" data-i="${i}" value="${esc(r.label)}" aria-label="Row ${i + 1}" ${L}></td>${q.cols.map(c => `<td>${mark((q.key[r.id] || []).includes(c.id), `data-act="keycell" data-r="${r.id}" data-c="${c.id}" style="margin:auto"`, 'Correct answer')}</td>`).join('')}</tr>`).join('')}</tbody></table>
       <p style="margin:10px 0 20px"><button class="link addlink" data-act="addrow" ${L || (q.rows.length >= 10 ? 'disabled' : '')}>Add row</button> &nbsp; <button class="link addlink" data-act="addcol" ${L || (q.cols.length >= 10 ? 'disabled' : '')}>Add column</button></p>
-      <div class="field"><span>Scoring</span><div class="seg"><button data-act="perrow" data-v="0" aria-pressed="${!q.perRow}" ${L}>All or nothing</button><button data-act="perrow" data-v="1" aria-pressed="${!!q.perRow}" ${L}>Share of points per correct row</button></div><small>${q.perRow ? `Each correct row earns ${fmt(q.weight / q.rows.length)} of ${q.weight} points.` : 'One wrong row gives zero for the whole question.'}</small></div>`;
+      <div class="field"><span>Scoring</span><div class="seg"><button data-act="perrow" data-v="0" aria-pressed="${!q.perRow}" ${L}>All or nothing</button><button data-act="perrow" data-v="1" aria-pressed="${!!q.perRow}" ${L}>Partial credit by row</button></div><small>${q.perRow ? `Each correct row earns ${fmt(q.weight / q.rows.length)} of ${q.weight} points.` : 'One wrong row gives zero for the whole question.'}</small></div>`;
   return `${iss.length ? note('warn', `<b>Not complete yet.</b> ${esc(iss.join('. '))}.`, I.warn) : ''}
     <label class="field"><span>Question ${S.qSel + 1}</span><textarea class="inp" rows="2" data-in="qtext" ${L}>${esc(q.text)}</textarea></label>
-    <div class="qmeta">${fam === 'text' || fam === 'img' ? `<div class="field"><span>Options</span><div class="seg">${[['text', 'Text'], ['img', 'Pictures']].map(([f, l]) => `<button data-act="qform" data-f="${f}" aria-pressed="${fam === f}" ${L}>${l}</button>`).join('')}</div></div>` : ''}${FAM[fam].length > 1 ? `<div class="field"><span>Answer type</span><div class="seg">${FAM[fam].map(tp => `<button data-act="qtype" data-t="${tp}" aria-pressed="${q.type === tp}" ${L}>${tp.startsWith('radio') ? (fam === 'table' ? 'One per row' : 'One answer') : (fam === 'table' ? 'Several per row' : 'Several answers')}</button>`).join('')}</div></div>` : ''}
-      <label class="field qmeta__w"><span>Weight, points</span><select class="inp" data-in="qweight" ${L}>${[1, 2, 3, 4, 5].map(n => `<option ${q.weight === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <div class="qmeta">${fam === 'text' || fam === 'img' ? `<div class="field"><span>Options</span><div class="seg">${[['text', 'Text'], ['img', 'Pictures']].map(([f, l]) => `<button data-act="qform" data-f="${f}" aria-pressed="${fam === f}" ${L}>${l}</button>`).join('')}</div></div>` : ''}${FAM[fam].length > 1 ? `<div class="field"><span>Answer type</span><div class="seg">${FAM[fam].map(tp => `<button data-act="qtype" data-t="${tp}" aria-pressed="${q.type === tp}" ${L}>${tp.startsWith('radio') ? (fam === 'table' ? 'One per row' : 'One answer') : (fam === 'table' ? 'Multiple per row' : 'Multiple answers')}</button>`).join('')}</div></div>` : ''}
+      <label class="field qmeta__w"><span>Points</span><select class="inp" data-in="qweight" ${L}>${[1, 2, 3, 4, 5].map(n => `<option ${q.weight === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
     ${body}<div class="qfoot"><button class="btn btn--sm btn--danger" data-act="delq" ${L}>Delete question</button></div>`;
 }
 const curQ = () => test(CUR).questions[S.qSel];
@@ -1407,18 +1479,18 @@ const dueOptions = () => { const out = []; for (let n = 1; out.length < 10; n++)
 route(/^#\/t\/test\/(\w+)\/assign$/, id => { const t = test(id); if (!t) return null; if (CUR !== id) { PICK = []; PICKDUE = ''; } CUR = id; refresh(t);
   const iss = testIssues(t), sc = scale(t.scale), max = t.questions.reduce((s, q) => s + q.weight, 0);
   const has = c => t.assign.some(a => a.cls === c);
-  return { nav:'#/t/tests', html: hero({ slim:true, flat:true, back:[t.title, `#/t/test/${id}/settings`], title:'Assign to classes', sub:'Access opens for the chosen classes as soon as you confirm.' }) + `<div class="body"><div class="cols cols--r">
-    <div><div class="sheet sheet--pad"><h2 class="h2">Classes</h2><div class="stack">${DB.classes.map(c => `<label class="check"><input type="checkbox" data-in="pick" data-id="${c.id}" ${has(c.id) ? 'checked disabled' : PICK.includes(c.id) ? 'checked' : ''}><span><b style="font-weight:600">Class ${c.name}</b> · ${plural(c.students.length, 'student')}${has(c.id) ? ' · already assigned' : ''}</span></label>`).join('')}</div>
+  return { nav:'#/t/tests', html: hero({ slim:true, flat:true, back:[t.title, `#/t/test/${id}/settings`], title:'Assign to classes', sub:`Pick one or more ${subj(t.subject).name} classes. Access opens as soon as you confirm.` }) + `<div class="body"><div class="cols cols--r">
+    <div><div class="sheet sheet--pad"><h2 class="h2">${subj(t.subject).name} classes</h2><div class="stack">${DB.classes.filter(c => c.course === t.subject && !c.archived).map(c => `<label class="check"><input type="checkbox" data-in="pick" data-id="${c.id}" ${has(c.id) ? 'checked disabled' : PICK.includes(c.id) ? 'checked' : ''}><span><b style="font-weight:600">${c.name}</b> · ${plural(c.students.length, 'student')}${has(c.id) ? ' · already assigned' : ''}</span></label>`).join('')}</div>
       <label class="field gap"><span>Due date</span><select class="inp" data-in="pickdue"><option value="">No due date, I close access myself</option>${dueOptions().map(iso => `<option value="${iso}" ${PICKDUE === iso ? 'selected' : ''}>${dueDays(iso) === 1 ? 'Tomorrow, ' : ''}${fmtDay(iso)}</option>`).join('')}</select><small>Access closes automatically at the end of this day. Students see the date on the test card.</small></label></div>
       <div class="gap">${iss.length ? note('bad', `<b>This test cannot be assigned yet.</b> ${esc(iss.join('. '))}.`, I.warn) : ''}
       ${!t.locked ? note('warn', '<b>The test becomes read-only.</b> After you confirm, nothing in it can change, not even wording. To change it later, you make a copy and assign the copy.', I.lock) : note('', 'This test is already read-only. New classes get the same questions, settings and saved scale.', I.lock)}
       ${!t.previewed ? note('', `You have not tried this test as a student yet. <a class="link" href="#/t/test/${id}/preview">Preview it first</a> to catch a wrong answer key while it can still be fixed.`) : ''}</div>
       <div class="actions"><button class="btn btn--dark" data-act="assign" id="asg" ${!PICK.length || iss.length ? 'disabled' : ''}>${PICK.length ? `Assign to ${plural(PICK.length, 'class').replace('classs', 'classes')}` : 'Choose a class'}</button><a class="btn btn--ghost" href="#/t/test/${id}/settings">Cancel</a></div></div>
-    <div class="sheet sheet--pad"><h2 class="h2">What students get</h2><dl class="kv"><dt>Type</dt><dd>${t.type === 'Final' ? 'Final assessment' : 'Practice'}</dd><dt>Time limit</dt><dd>${timeTxt(t, true)}</dd><dt>Attempts</dt><dd>${t.attempts == null ? 'Unlimited' : t.attempts}</dd><dt>Questions</dt><dd>${t.questions.length}</dd><dt>Points</dt><dd>${max}</dd><dt>Scale</dt><dd>${sc.name}</dd></dl>
+    <div class="sheet sheet--pad"><h2 class="h2">What students get</h2><dl class="kv"><dt>Type</dt><dd>${typeTxt(t)}</dd><dt>Time limit</dt><dd>${timeTxt(t, true)}</dd><dt>Attempts</dt><dd>${t.attempts == null ? 'Unlimited' : t.attempts}</dd><dt>Questions</dt><dd>${t.questions.length}</dd><dt>Points</dt><dd>${max}</dd><dt>Scale</dt><dd>${sc.name}</dd></dl>
       <div class="gap"><div class="h3">Scale rules saved with the test</div>${scaleBar(sc)}</div></div></div></div>` }; });
 IN.pick = (v, el) => { PICK = v ? [...PICK, el.dataset.id] : PICK.filter(x => x !== el.dataset.id); render(); };
 IN.pickdue = v => { PICKDUE = v; };
-ACT.assign = () => { const t = test(CUR); PICK.forEach(c => t.assign.push({ cls:c, open:true, due: PICKDUE || null, at: isoDay(0) })); PICKDUE = ''; t.status = 'Assigned'; t.locked = true; const n = PICK.length; PICK = []; S.f.status = 'All'; toast(`Assigned. Access is open for ${n === 1 ? '1 class' : n + ' classes'}.`); go('#/t/tests'); };
+ACT.assign = () => { const t = test(CUR); PICK.forEach(c => t.assign.push({ cls:c, open:true, due: PICKDUE || null, at: isoDay(0) })); PICKDUE = ''; t.status = 'Assigned'; t.locked = true; if (!t.scaleSnap) t.scaleSnap = scale(t.scale).grades.map(g => [...g]); const n = PICK.length; PICK = []; S.f.status = 'All'; toast(`Assigned. Access is open for ${n === 1 ? '1 class' : n + ' classes'}.`); go('#/t/tests'); };
 function scaleBar(sc) { const g = sc.grades; const tone = i => `hsl(${195 - i * 6} ${28 + i * 3}% ${90 - i * (48 / g.length)}%)`;
   return `<div class="bar" role="img" aria-label="${g.map(([l, f]) => `${l} from ${f}%`).join(', ')}">${g.map(([l, f], i) => `<div style="flex:${(g[i + 1]?.[1] ?? 100) - f};background:${tone(i)};color:${i > g.length * .55 ? '#fff' : '#12181B'}">${esc(l)}</div>`).join('')}</div><div class="ticks"><span>0%</span><span>50%</span><span>100%</span></div>`; }
 
@@ -1434,11 +1506,11 @@ route(/^#\/t\/results$/, () => {
       <td class="c">${r ? `${fmt(r.pts)} of ${r.max}` : '—'}</td><td class="c">${r ? r.pct + '%' : '—'}</td><td class="c">${r ? gradeTag(r) : '—'}</td></tr>`; }).join('') : '';
   const sel = t && S.resStudent ? attemptsFor(S.resStudent, t.id, c.id).filter(a => a.state === 'Completed').pop() : null;
   const rel = t?.type === 'Final' ? (t.released ? note('ok', `<b>Correct answers are released.</b> Students of every class can now see the full review of this assessment. <button class="link" data-act="release">Hide again</button>`, I.check)
-    : note('', `<b>Correct answers are hidden from students.</b> They see points, percentage and grade only, so the keys do not reach classes that have not sat the assessment. <button class="link" data-act="release">Release answers</button>`, I.lock)) : '';
+    : note('', `<b>Correct answers are hidden from students.</b> They see points, percentage and grade only, so the keys do not reach classes that have not taken the assessment. <button class="link" data-act="release">Release answers</button>`, I.lock)) : '';
   return { nav:'#/t/results', html: hero({ title:'Results', flat:true }) + `<div class="body"><div class="toolbar">
       <label class="field" style="flex-direction:row;align-items:center"><span>Class</span><select class="inp" style="width:120px" data-in="rcls">${DB.classes.map(k => `<option value="${k.id}" ${k.id === c.id ? 'selected' : ''}>${k.name}</option>`).join('')}</select></label>
       <label class="field" style="flex-direction:row;align-items:center"><span>Test</span><select class="inp" style="width:300px" data-in="rtest">${avail.map(k => `<option value="${k.id}" ${k.id === t.id ? 'selected' : ''}>${esc(k.title)}</option>`).join('')}</select></label>
-      ${asg ? `<div class="racc"><span class="muted">${asg.open ? 'Opened' : 'Closed'} for ${c.name}${asg.open && asg.due ? ' · ' + dueTxt(asg.due).replace('Due', 'closes') : ''}</span><button class="btn btn--ghost btn--sm" data-act="toggleopen">${asg.open ? 'Close access' : 'Open access'}</button></div>` : ''}</div>
+      ${asg ? `<div class="racc"><span class="muted">${asg.open ? 'Open' : 'Closed'} for ${c.name}${asg.open && asg.due ? ' · ' + dueTxt(asg.due).replace('Due', 'closes') : ''}</span><button class="btn btn--ghost btn--sm" data-act="toggleopen">${asg.open ? 'Close access' : 'Open access'}</button></div>` : ''}</div>
     ${t ? rel + `<div class="sheet"><table class="restab"><colgroup><col style="width:24%"><col style="width:28%"><col span="4" style="width:12%"></colgroup><thead><tr><th>Student</th><th class="c">Status</th><th class="c">Attempts</th><th class="c">Points</th><th class="c">Result</th><th class="c">Grade</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No tests are assigned to this class.</p>'}
     ${sel ? `<div class="gap" id="detail"><div class="toolbar"><h2 class="h2" style="margin:0">${esc(DB.students[sel.student].name)}, answers</h2><span class="spacer muted">${sel.date}${sel.offline ? ' · ended without connection, saved answers were graded' : ''}</span>${sel.offline ? (sel.granted ? '<span class="muted small">Extra attempt granted</span>' : `<button class="btn btn--dark btn--sm" data-act="grant" data-a="${sel.id}">Grant another attempt</button>`) : ''}<button class="btn btn--ghost btn--sm" data-act="rback">${I.up}Back to all students</button></div>${t.questions.map((q, i) => renderReview(q, answersOf(sel)[q.id], true, i + 1)).join('')}</div>` : (t ? '<p class="muted gap">Select a student with a completed attempt to see their answers.</p>' : '')}</div>`,
     after: () => { if (S.scrollDetail) { S.scrollDetail = false; document.getElementById('detail')?.scrollIntoView({ behavior:'smooth', block:'start' }); } } };
@@ -1450,6 +1522,175 @@ ACT.rstud = el => { S.resStudent = el.dataset.id; S.scrollDetail = true; render(
 ACT.grant = (el, e) => { e.stopPropagation(); by(DB.attempts, el.dataset.a).granted = true; toast('One more attempt granted'); render(); };
 ACT.release = () => { const t = test(S.resTest); t.released = !t.released; toast(t.released ? 'Answers released to students' : 'Answers hidden again'); render(); };
 ACT.toggleopen = () => { const a = test(S.resTest).assign.find(a => a.cls === S.resCls); a.open = !a.open; toast(a.open ? 'Access opened. Used attempts are kept.' : 'Access closed. Active attempts can finish.'); render(); };
+/* ================= ADMIN: Users ================= */
+/* учителя других предметов, координатор и админ — для списка пользователей и обзора школы */
+const STAFF = [
+  { id:'elena', name:'Elena Meyer', role:'Teacher', subject:'Mathematics' },
+  { id:'dpark', name:'David Park', role:'Teacher', subject:'English Language Arts' },
+  { id:'scoll', name:'Sarah Collins', role:'Teacher', subject:'Science' },
+  { id:'mbell', name:'Marcus Bell', role:'Teacher', subject:'Social Studies' },
+  { id:'nshah', name:'Nina Shah', role:'Teacher', subject:'Electives' },
+  { id:'rtorr', name:'Rachel Torres', role:'Admin', subject:'' },
+  { id:'adorn', name:'Alex Dorn', role:'Admin', subject:'' },
+];
+const mail = n => n.toLowerCase().replace(/[^a-z ]/g, '').replace(' ', '.') + '@lakeview.edu';
+let USERS = null;
+const users = () => USERS || (USERS = [
+  ...STAFF.map(s => ({ ...s, email: mail(s.name), status:'Active' })),
+  ...Object.entries(DB.students).map(([id, s]) => ({ id, name: s.name, role:'Student', email: mail(s.name), status: s.temp ? 'Temporary password' : 'Active' })),
+]);
+const userWhere = u => {
+  if (u.role === 'Student') { const st = DB.students[u.id], secs = DB.classes.filter(c => c.students.includes(u.id)).map(c => c.name);
+    return `${st?.grade ? 'Grade ' + st.grade + ' · ' : ''}Homeroom ${st?.homeroom || '—'}${secs.length ? ' · ' + secs.join(', ') : ''}`; }
+  if (u.role === 'Teacher') return u.id === 'elena' ? `${u.subject} · ${DB.classes.map(c => c.name).join(', ')}` : u.subject;
+  return 'School overview, accounts and grading scales';
+};
+/* действия со строкой — в меню «три точки» */
+const DOTS = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>';
+const closeRM = () => document.querySelectorAll('.rmenu__l:not([hidden])').forEach(l => { l.hidden = true; l.previousElementSibling.setAttribute('aria-expanded', 'false'); });
+ACT.umenu = (el, e) => { e.stopPropagation(); const l = el.nextElementSibling, open = l.hidden; closeRM(); if (open) { l.hidden = false; el.setAttribute('aria-expanded', 'true'); l.querySelector('[role=menuitem]').focus(); } };
+document.addEventListener('click', e => { if (!e.target.closest('.rmenu')) closeRM(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.rmenu__l:not([hidden])')) { const b = document.querySelector('.rmenu__l:not([hidden])').previousElementSibling; closeRM(); b.focus(); } });
+const ROLES = ['All', 'Teacher', 'Student', 'Admin'];
+const ROLE_PL = { All:'All', Teacher:'Teachers', Student:'Students', Admin:'Admins' };
+S.u = { role:'All', q:'', shown:25 };
+const stTagU = st => `<span class="st ${st === 'Active' ? 'st--open' : st === 'Deactivated' ? 'st--archived' : 'st--draft'}">${st}</span>`;
+const uRows = () => { const q = S.u.q.trim().toLowerCase(); return users().filter(u => (S.u.role === 'All' || u.role === S.u.role) && (!q || u.name.toLowerCase().includes(q) || u.email.includes(q))); };
+const uBody = () => { const rows = uRows();
+  return rows.length ? rows.slice(0, S.u.shown).map(u => `<tr><td><strong>${esc(u.name)}</strong><small class="muted" style="display:block">${esc(u.email)}</small></td><td>${u.role}</td><td class="muted">${esc(userWhere(u))}</td><td class="c">${stTagU(u.status)}</td>
+    <td><div class="rmenu"><button class="icon rmenu__b" data-act="umenu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${esc(u.name)}">${DOTS}</button>
+      <div class="rmenu__l" role="menu" hidden><button role="menuitem" data-act="uedit" data-id="${u.id}">Edit</button>${u.status === 'Deactivated' ? `<button role="menuitem" data-act="uact" data-id="${u.id}">Reactivate</button>` : `${u.role === 'Student' ? `<button role="menuitem" data-act="umove" data-id="${u.id}">Move to another class</button>` : ''}<button role="menuitem" data-act="ureset" data-id="${u.id}">Send reset link</button><button role="menuitem" class="rmenu__bad" data-act="udeact" data-id="${u.id}">Deactivate</button>`}</div></div></td></tr>`).join('')
+    + (rows.length > S.u.shown ? `<tr><td colspan="5" class="c"><button class="link" data-act="umore">Show ${Math.min(25, rows.length - S.u.shown)} more of ${rows.length - S.u.shown}</button></td></tr>` : '')
+    : `<tr><td colspan="5" class="empty">No users match. Clear the search or pick another role.</td></tr>`; };
+route(/^#\/a\/users$/, () => {
+  const cnt = r => users().filter(u => r === 'All' || u.role === r).length;
+  return { nav:'#/a/users', html: hero({ title:'Users', sub:'Everyone who can sign in to Assess at Lakeview Middle School.', flat:true, actions:`<button class="btn btn--lime" data-act="uadd">${I.plus}Add user</button>` }) + `<div class="body">
+    <div class="tabline tabline--line"><div class="ftabs" role="group" aria-label="Role">${ROLES.map(r => `<button data-act="urole" data-r="${r}" aria-pressed="${S.u.role === r}">${ROLE_PL[r]}<span class="ftabs__n">(${cnt(r)})</span></button>`).join('')}</div>
+      <div class="tabline__r"><label class="search">${I.search}<input type="search" placeholder="Search by name or email" aria-label="Search users" data-in="uq" value="${esc(S.u.q)}"></label></div></div>
+    <div class="sheet"><table><thead><tr><th>Name</th><th>Role</th><th>Subject, classes or homeroom</th><th class="c">Status</th><th></th></tr></thead><tbody id="urows">${uBody()}</tbody></table></div></div>` };
+});
+ACT.urole = el => { S.u.role = el.dataset.r; S.u.shown = 25; render(); };
+IN.uq = v => { S.u.q = v; S.u.shown = 25; document.getElementById('urows').innerHTML = uBody(); };
+ACT.umore = () => { S.u.shown += 25; render(); };
+const userById = id => users().find(u => u.id === id);
+ACT.ureset = el => { const u = userById(el.dataset.id); toast(`Reset link sent to ${esc(u.email)}`, { html:true }); };
+ACT.udeact = el => { const u = userById(el.dataset.id);
+  openDlg(`<h2 class="h2">Deactivate ${esc(u.name)}?</h2><p>They can no longer sign in. Their tests, results and history stay in the system, and you can reactivate the account at any time.</p>
+  <div class="dlg__f"><button class="btn btn--ghost" data-act="close">Cancel</button><button class="btn btn--dark" data-act="udeactgo" data-id="${u.id}">Deactivate</button></div>`, true); };
+ACT.udeactgo = el => { userById(el.dataset.id).status = 'Deactivated'; dlg().close(); render(); toast('Account deactivated'); };
+ACT.uact = el => { userById(el.dataset.id).status = 'Active'; render(); toast('Account reactivated'); };
+const uForm = u => `<label class="field"><span>Full name</span><input class="inp" id="uName" data-in="uform" value="${esc(u?.name || '')}"></label>
+  <label class="field"><span>School email</span><input class="inp" id="uMail" data-in="uform" value="${esc(u?.email || '')}" placeholder="name@lakeview.edu"><small class="ferr" id="uMailErr" hidden>Enter an email like name@lakeview.edu</small></label>
+  <label class="field"><span>Role</span><select class="inp" id="uRole">${ROLES.slice(1).map(r => `<option ${u?.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select><small>Teachers see only their own subject. Admins manage accounts and see results across the school.</small></label>`;
+ACT.uedit = el => { const u = userById(el.dataset.id);
+  openDlg(`<h2 class="h2">Edit ${esc(u.name)}</h2>${uForm(u)}<div class="dlg__f"><button class="btn btn--ghost" data-act="close">Cancel</button><button class="btn btn--dark" data-act="usave" data-id="${u.id}" id="uGo">Save</button></div>`, true); };
+ACT.usave = el => { const u = userById(el.dataset.id); u.name = document.getElementById('uName').value.trim() || u.name; u.email = document.getElementById('uMail').value.trim() || u.email; u.role = document.getElementById('uRole').value; dlg().close(); render(); toast('Changes saved'); };
+ACT.uadd = () => openDlg(`<h2 class="h2">Add user</h2>${uForm(null)}<p class="muted small">We email an invitation with a link to set a password.</p>
+  <div class="dlg__f"><button class="btn btn--ghost" data-act="close">Cancel</button><button class="btn btn--dark" data-act="uaddgo" id="uGo" disabled>Send invitation</button></div>`, true);
+/* проверка формы как в «Add students»: кнопка неактивна, пока поля не заполнены; ошибка почты — под полем, а не всплывашкой за затемнением */
+const okMail = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+IN.uform = () => { const n = document.getElementById('uName').value.trim(), m = document.getElementById('uMail').value.trim();
+  document.getElementById('uMailErr').hidden = !m || okMail(m); document.getElementById('uGo').disabled = !n || !okMail(m); };
+ACT.uaddgo = () => { const name = document.getElementById('uName').value.trim(), email = document.getElementById('uMail').value.trim(); if (!name || !okMail(email)) return;
+  users().unshift({ id: uid('u'), name, email, role: document.getElementById('uRole').value, status:'Invited' }); dlg().close(); S.u.role = 'All'; render(); toast(`Invitation sent to ${esc(email)}`, { html:true }); };
+
+/* ================= ADMIN: обзор школы (бывший координатор, слит с админом) ================= */
+/* математика — из живых данных; остальные предметы — демо-цифры */
+const OTHER = [
+  ['English Language Arts','David Park',[['ELA 6',6,[[1,24,3,81,88],[2,22,3,77,84]]],['ELA 7',7,[[1,25,4,74,79]]],['ELA 8',8,[[1,23,2,79,91]]]]],
+  ['Science','Sarah Collins',[['Earth Science 6',6,[[1,22,2,83,90]]],['Life Science 7',7,[[1,24,3,71,76],[2,21,3,75,82]]],['Physical Science 8',8,[[1,25,2,68,73]]]]],
+  ['Social Studies','Marcus Bell',[['World History 7',7,[[1,24,2,80,86]]],['US History 8',8,[[1,23,3,72,80]]]]],
+  ['Electives','Nina Shah',[['Coding',7,[[1,18,2,88,94]]],['Visual Arts',6,[[1,20,1,85,97]]]]],
+];
+const mathRows = () => DB.classes.map(c => { const tests = DB.tests.filter(t => t.assign.some(a => a.cls === c.id)), done = DB.attempts.filter(a => a.cls === c.id && a.state === 'Completed');
+  const graded = done, avg = graded.length ? Math.round(graded.reduce((n, a) => n + totals(test(a.test), answersOf(a)).pct, 0) / graded.length) : null;
+  const possible = tests.length * c.students.length, comp = possible ? Math.round(new Set(done.map(a => a.test + a.student)).size / possible * 100) : 0;
+  return { subject:'Mathematics', teacher:'Elena Meyer', course: subj(c.course).name, grade: subj(c.course).grade, section: c.section, students: c.students.length, tests: tests.length, avg, comp }; });
+const allRows = () => [...mathRows(), ...OTHER.flatMap(([subject, teacher, courses]) => courses.flatMap(([course, grade, secs]) => secs.map(([section, students, tests, avg, comp]) => ({ subject, teacher, course, grade, section, students, tests, avg, comp }))))];
+S.co = { grade:'all', subject:'all' };
+const avgOf = rs => { const v = rs.filter(r => r.avg != null); return v.length ? Math.round(v.reduce((n, r) => n + r.avg * r.students, 0) / v.reduce((n, r) => n + r.students, 0)) : null; };
+const compOf = rs => rs.length ? Math.round(rs.reduce((n, r) => n + r.comp * r.students, 0) / rs.reduce((n, r) => n + r.students, 0)) : 0;
+const bar = (v, cls) => v == null ? '<span class="muted">—</span>' : `<div class="prog"><span class="prog__n"><b>${v}%</b></span><span class="prog__bar" role="img" aria-label="${v}%"><i style="width:${v}%"></i></span></div>`;
+route(/^#\/a\/overview$/, () => {
+  const rows = allRows().filter(r => (S.co.grade === 'all' || r.grade === S.co.grade) && (S.co.subject === 'all' || r.subject === S.co.subject));
+  const subjects = [...new Set(allRows().map(r => r.subject))];
+  const kpi = [['students', rows.reduce((n, r) => n + r.students, 0), 'students in these classes'], ['classes', rows.length, 'classes'], ['tests', avgOf(rows) == null ? '—' : avgOf(rows) + '%', 'average score'], ['open', compOf(rows) + '%', 'completion']];
+  const groups = subjects.filter(s => rows.some(r => r.subject === s)).map(s => { const rs = rows.filter(r => r.subject === s);
+    return `<tr class="grp"><td colspan="2"><strong>${s}</strong><small class="muted" style="display:block">${rs[0].teacher}</small></td><td class="num">${rs.reduce((n, r) => n + r.students, 0)}</td><td class="num">${rs.reduce((n, r) => n + r.tests, 0)}</td><td>${bar(compOf(rs))}</td><td>${bar(avgOf(rs))}</td></tr>`
+      + rs.map(r => `<tr><td style="padding-left:22px">${r.course}</td><td style="white-space:nowrap">${secName({ name:r.course, grade:r.grade }, r.section)} · Grade ${r.grade}</td><td class="num">${r.students}</td><td class="num">${r.tests}</td><td>${bar(r.comp)}</td><td>${bar(r.avg)}</td></tr>`).join(''); }).join('');
+  return { nav:'#/a/overview', html: hero({ title:'School overview', sub:'Lakeview Middle School · fall term. Results by subject, course, grade and class.', flat:true, kpi:true })
+    + `<div class="kpis">${kpi.map(([k, n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('')}</div><div class="body">
+    <div class="toolbar lvl2"><div class="seg" role="group" aria-label="Grade">${['all', 6, 7, 8].map(g => `<button data-act="cograde" data-g="${g}" aria-pressed="${S.co.grade === g}">${g === 'all' ? 'All grades' : 'Grade ' + g}</button>`).join('')}</div>
+      <span class="spacer"></span><select class="inp" style="width:240px" data-in="cosub" aria-label="Subject">${['all', ...subjects].map(x => `<option value="${x}" ${S.co.subject === x ? 'selected' : ''}>${x === 'all' ? 'All subjects' : x}</option>`).join('')}</select></div>
+    <div class="sheet"><table class="covw"><thead><tr><th>Course</th><th>Class</th><th class="num">Students</th><th class="num">Tests</th><th>Completion</th><th>Average score</th></tr></thead><tbody>${groups || '<tr><td colspan="6" class="empty">No classes for this grade and subject.</td></tr>'}</tbody></table></div>
+    <p class="gap muted small">Average score counts all completed attempts. Mathematics is live demo data, other subjects are sample numbers.</p></div>` };
+});
+ACT.cograde = el => { S.co.grade = el.dataset.g === 'all' ? 'all' : +el.dataset.g; render(); };
+IN.cosub = v => { S.co.subject = v; render(); };
+
+/* ================= ADMIN: перевод ученика между секциями ================= */
+const secsOf = id => DB.classes.filter(c => c.students.includes(id) && !c.archived);
+const moveOpts = from => DB.classes.filter(c => c.course === from.course && c.id !== from.id && !c.archived);
+ACT.umove = el => { const u = userById(el.dataset.id), cur = secsOf(u.id);
+  if (!cur.length) { toast(`${esc(u.name)} is not in any class yet`, { html:true }); return; }
+  const from = cur[0], to = moveOpts(from);
+  openDlg(`<h2 class="h2">Move ${esc(u.name)} to another class</h2>
+    <label class="field"><span>From</span><select class="inp" id="mvFrom" data-in="mvfrom">${cur.map(c => `<option value="${c.id}">${c.name} · ${subj(c.course).name}</option>`).join('')}</select></label>
+    <label class="field"><span>To</span><select class="inp" id="mvTo">${to.map(c => `<option value="${c.id}">${c.name}</option>`).join('') || '<option value="">No other class of this course</option>'}</select></label>
+    ${note('', 'Completed results stay with the student and in the old class’s history. The old class’s teacher keeps seeing results from that period; the new teacher sees results from the new class. Tests not started in the old class become unavailable; open tests in the new class appear at once. An attempt in progress can be finished.', I.info)}
+    <div class="dlg__f"><button class="btn btn--ghost" data-act="close">Cancel</button><button class="btn btn--dark" data-act="umovego" data-id="${u.id}" id="mvGo" ${to.length ? '' : 'disabled'}>Move student</button></div>`, true); };
+IN.mvfrom = v => { const opts = moveOpts(cls(v)), sel = document.getElementById('mvTo');
+  sel.innerHTML = opts.map(c => `<option value="${c.id}">${c.name}</option>`).join('') || '<option value="">No other class of this course</option>'; document.getElementById('mvGo').disabled = !opts.length; };
+ACT.umovego = el => { const id = el.dataset.id, from = cls(document.getElementById('mvFrom').value), to = cls(document.getElementById('mvTo').value); if (!to) return;
+  from.students = from.students.filter(x => x !== id); to.students.push(id); if (id === DB.me && DB.myClass === from.id) DB.myClass = to.id; (DB.moves = DB.moves || []).push({ student:id, from:from.id, to:to.id, date:'Dec 15' });
+  dlg().close(); render(); toast(`${esc(userById(id).name)} moved from ${from.name} to ${to.name}`, { html:true }); };
+
+/* ================= ADMIN: классы (секции) и архив ================= */
+let ADM_CLS = null;
+const admClasses = () => ADM_CLS || (ADM_CLS = [
+  ...DB.classes.map(c => ({ ref:c, id:c.id, name:c.name, course:subj(c.course).name, subject:'Mathematics', teacher:'Elena Meyer', grade:subj(c.course).grade })),
+  ...OTHER.flatMap(([subject, teacher, courses]) => courses.flatMap(([course, grade, secs]) => secs.map(([section, students]) => ({ id:`o-${course}-${section}`, name:secName({ name:course, grade }, section), course, subject, teacher, grade, n:students, archived:false })))),
+]);
+const acN = c => c.ref ? c.ref.students.length : c.n, acArch = c => c.ref ? !!c.ref.archived : c.archived;
+S.ac = { tab:'active', q:'' };
+route(/^#\/a\/classes$/, () => {
+  DB.classes.forEach(c => { if (!admClasses().some(x => x.ref === c)) ADM_CLS.push({ ref:c, id:c.id, name:c.name, course:subj(c.course).name, subject:'Mathematics', teacher:'Elena Meyer', grade:subj(c.course).grade }); });
+  const all = admClasses(), arch = all.filter(acArch), q = S.ac.q.trim().toLowerCase();
+  const rows = all.filter(c => (S.ac.tab === 'archived') === acArch(c) && (!q || (c.name + ' ' + c.teacher + ' ' + c.subject).toLowerCase().includes(q)));
+  return { nav:'#/a/classes', html: hero({ title:'Classes', sub:'All classes at Lakeview Middle School. Archive a class when it ends; its results stay available.', flat:true }) + `<div class="body">
+    <div class="tabline tabline--line"><div class="ftabs" role="group" aria-label="Status"><button data-act="actab" data-t="active" aria-pressed="${S.ac.tab === 'active'}">Active<span class="ftabs__n">(${all.length - arch.length})</span></button><button data-act="actab" data-t="archived" aria-pressed="${S.ac.tab === 'archived'}">Archive<span class="ftabs__n">(${arch.length})</span></button></div>
+      <div class="tabline__r"><label class="search">${I.search}<input type="search" placeholder="Search classes or teachers" aria-label="Search classes" data-in="acq" value="${esc(S.ac.q)}"></label></div></div>
+    <div class="sheet"><table><thead><tr><th>Class</th><th>Subject</th><th class="c">Grade</th><th>Teacher</th><th class="num">Students</th><th></th></tr></thead><tbody>${rows.map(c => `<tr><td><strong>${c.name}</strong></td><td>${c.subject}</td><td class="c">${c.grade}</td><td>${c.teacher}</td><td class="num">${acN(c)}</td>
+      <td><div class="rmenu"><button class="icon rmenu__b" data-act="umenu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${c.name}">${DOTS}</button><div class="rmenu__l" role="menu" hidden><button role="menuitem" data-act="acarch" data-id="${c.id}" class="${acArch(c) ? '' : 'rmenu__bad'}">${acArch(c) ? 'Restore class' : 'Archive class'}</button></div></div></td></tr>`).join('')
+      || `<tr><td colspan="6" class="empty">${S.ac.tab === 'archived' ? 'No archived classes.' : 'No classes match.'}</td></tr>`}</tbody></table></div>
+    <p class="gap muted small">Archived classes keep their students and results. New attempts are not possible; attempts in progress can be finished.</p></div>` };
+});
+ACT.actab = el => { S.ac.tab = el.dataset.t; render(); };
+IN.acq = v => { S.ac.q = v; render(); document.querySelector('[data-in=acq]')?.focus(); };
+ACT.acarch = el => { const c = admClasses().find(x => x.id === el.dataset.id), was = acArch(c);
+  if (c.ref) { c.ref.archived = !was; if (!was) DB.tests.forEach(t => t.assign.forEach(a => { if (a.cls === c.ref.id) a.open = false; })); } else c.archived = !was;
+  render(); toast(was ? `${c.name} restored. Access to its tests stays closed until the teacher opens it.` : `${c.name} archived. Its results stay available.`); };
+
+/* ================= My profile — для всех ролей ================= */
+const PROFILE = { teacher:{ email:'elena.meyer@lakeview.edu' }, student:{ email:'mila.novak@lakeview.edu' }, admin:{ email:'alex.dorn@lakeview.edu' } };
+route(/^#\/([tsa])\/profile$/, k => { const role = { t:'teacher', s:'student', a:'admin' }[k], [name, sub] = WHO_NAME[role], p = PROFILE[role];
+  const facts = role === 'teacher' ? [['Subject', DB.subject], ['Classes', DB.classes.filter(c => !c.archived).map(c => c.name).join(', ')]]
+    : role === 'student' ? [['Grade', 'Grade ' + DB.students[DB.me].grade], ['Homeroom', DB.students[DB.me].homeroom], ['Classes', DB.classes.filter(c => c.students.includes(DB.me)).map(c => c.name).join(', ')]]
+    : [['School', 'Lakeview Middle School'], ['Access', 'Accounts, classes, grading scales and school overview']];
+  return { nav:'', html: hero({ title:'My profile', sub: esc(name) + ' · ' + sub, flat:true }) + `<div class="body"><div class="grid2">
+    <div class="sheet sheet--pad"><h2 class="h2">About you</h2><dl class="kv gap"><dt>Name</dt><dd>${esc(name)}</dd><dt>Email</dt><dd>${p.email}</dd><dt>Role</dt><dd>${sub.split(' · ')[0]}</dd>${facts.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b || '—')}</dd>`).join('')}</dl>
+      <p class="gap muted small">${role === 'admin' ? 'To change your name or email, ask another administrator.' : 'To change your name, email or classes, ask your school administrator.'}</p></div>
+    <div class="sheet sheet--pad"><h2 class="h2">Change password</h2>
+      <label class="field gap"><span>Current password</span><input class="inp" type="password" id="pwOld" data-in="pw" autocomplete="current-password"></label>
+      <label class="field"><span>New password</span><input class="inp" type="password" id="pwNew" data-in="pw" autocomplete="new-password"><small>At least 8 characters, with a letter and a number.</small></label>
+      <label class="field"><span>Repeat new password</span><input class="inp" type="password" id="pwRep" data-in="pw" autocomplete="new-password"><small class="ferr" id="pwErr" hidden></small></label>
+      <div class="actions gap"><button class="btn btn--dark" data-act="pwgo" id="pwGo" disabled>Save new password</button></div></div></div></div>` }; });
+const pwState = () => { const o = document.getElementById('pwOld').value, n = document.getElementById('pwNew').value, r = document.getElementById('pwRep').value;
+  const err = n && (n.length < 8 || !/[a-z]/i.test(n) || !/\d/.test(n)) ? 'The new password needs at least 8 characters, a letter and a number.' : r && r !== n ? 'The passwords do not match.' : n && n === o ? 'Pick a password you have not used here.' : '';
+  return { ok: o && n && r && !err, err }; };
+IN.pw = () => { const s = pwState(), e = document.getElementById('pwErr'); e.hidden = !s.err; e.textContent = s.err; document.getElementById('pwGo').disabled = !s.ok; };
+ACT.pwgo = () => { if (!pwState().ok) return; ['pwOld', 'pwNew', 'pwRep'].forEach(id => document.getElementById(id).value = ''); document.getElementById('pwGo').disabled = true; toast('Password changed. Use it the next time you sign in.'); };
+ACT.profile = () => go(`#/${S.role[0]}/profile`);
 /* ================= STUDENT ================= */
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let TICK = null;
@@ -1472,12 +1713,12 @@ function sRows() { const f = S.sf, q = f.q.trim().toLowerCase();
 const sAction = t => S.att && S.att.test === t.id && !S.att.preview ? `<a class="btn btn--dark" href="#/s/attempt/${t.id}">Continue test</a>` : `<button class="btn btn--dark" data-act="prestart" data-id="${t.id}">Start test</button>`;
 const sDue = (t, cls = '') => { const d = myAsg(t).due; return d ? `<span class="due ${dueDays(d) <= 1 ? 'due--soon' : ''} ${cls}">${dueTxt(d)}</span>` : `<span class="muted ${cls}">No due date</span>`; };
 function sList(rows) {
-  if (!rows.length) return '<p class="empty">No open tests match. Finished tests are in My Results.</p>';
+  if (!rows.length) return '<p class="empty">No open tests match. Finished tests are in My results.</p>';
   if (S.sf.view === 'table') return `<div class="sheet"><table><thead><tr><th>Title</th><th>Type</th><th class="c">Time</th><th class="c">Attempts left</th><th>Due</th><th></th></tr></thead><tbody>${rows.map(t => { const s = subj(t.subject), l = left(t);
-    return `<tr style="--c1:${s.c1}"><td><div class="ttl"><div><strong>${esc(t.title)}</strong><small><i></i>${s.name}</small></div></div></td><td>${t.type === 'Final' ? '<b style="font-weight:600">Final assessment</b>' : 'Practice'}</td><td class="c" style="white-space:nowrap">${timeTxt(t)}</td><td class="c">${t.type === 'Final' ? 'One' : l == null ? 'Unlimited' : l}</td><td>${sDue(t)}</td><td><div class="rowact">${sAction(t).replace('btn btn--dark', 'btn btn--dark btn--sm')}</div></td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr style="--c1:${s.c1}"><td><div class="ttl"><div><strong>${esc(t.title)}</strong><small><i></i>${s.name}</small></div></div></td><td>${t.type === 'Final' ? '<b style="font-weight:600">Test</b>' : typeTxt(t)}</td><td class="c" style="white-space:nowrap">${timeTxt(t)}</td><td class="c">${t.type === 'Final' ? 'One' : l == null ? 'Unlimited' : l}</td><td>${sDue(t)}</td><td><div class="rowact">${sAction(t).replace('btn btn--dark', 'btn btn--dark btn--sm')}</div></td></tr>`; }).join('')}</tbody></table></div>`;
   return `<div class="tcards">${rows.map(t => { const s = subj(t.subject), l = left(t);
     return `<article class="tcard" style="--c1:${s.c1}"><span class="orn" style="background:${s.c2}">${orn(s.orn, s.c1)}</span><div class="tcard__b"><div class="tcard__top"><span class="small muted">${s.name}</span>${sDue(t, 'small')}</div><h2 class="h2" style="margin:2px 0 10px">${esc(t.title)}</h2>
-      <dl class="kv small"><dt>Type</dt><dd>${t.type === 'Final' ? 'Final assessment' : 'Practice'}</dd><dt>Time</dt><dd>${timeTxt(t, true)}</dd><dt>Attempts left</dt><dd>${t.type === 'Final' ? 'One attempt only' : l == null ? 'Unlimited' : l}</dd><dt>Questions</dt><dd>${t.questions.length}</dd></dl>
+      <dl class="kv small"><dt>Type</dt><dd>${typeTxt(t)}</dd><dt>Time</dt><dd>${timeTxt(t, true)}</dd><dt>Attempts left</dt><dd>${t.type === 'Final' ? 'One attempt only' : l == null ? 'Unlimited' : l}</dd><dt>Questions</dt><dd>${t.questions.length}</dd></dl>
       <div class="actions gap">${sAction(t)}</div></div></article>`; }).join('')}</div>`;
 }
 route(/^#\/s\/tests$/, () => {
@@ -1485,8 +1726,8 @@ route(/^#\/s\/tests$/, () => {
   if (f.subject !== 'all' && !subs.some(s => s.id === f.subject)) f.subject = 'all';
   const cards = [{ id:'all', name:'All tests', c1:'#12181B', c2:'#E1ECF3', orn:'plain' }, ...subs].map(s => `<button class="scard" data-act="sfsub" data-id="${s.id}" aria-pressed="${f.subject === s.id}" style="--c1:${s.c1};--c2:${s.c2}"><span class="orn">${orn(s.orn, s.c1)}</span><span class="nm">${s.name}</span><span class="cnt">${all.filter(t => s.id === 'all' || t.subject === s.id).length}</span></button>`).join('');
   const rows = sRows(), soon = all.filter(t => myAsg(t).due && dueDays(myAsg(t).due) <= 1).length;
-  return { nav:'#/s/tests', html: hero({ title:'Available tests', sub:`Hello, Mila. Class 7A has ${plural(all.length, 'open test')} for you${soon ? `, ${soon} due by tomorrow` : ''}.` }) + `<div class="lift">${cards}</div><div class="body">
-    <p class="qhint" id="sqhint" ${f.q.trim() ? '' : 'hidden'}>${plural(rows.length, 'test')} found in all subjects. <button class="link" data-act="sclr">Clear search</button></p>
+  return { nav:'#/s/tests', html: hero({ title:'Available tests', sub:`Hello, Mila. You have ${plural(all.length, 'open test')}${soon ? `, ${soon} due by tomorrow` : ''}.` }) + `<div class="lift">${cards}</div><div class="body">
+    <p class="qhint" id="sqhint" ${f.q.trim() ? '' : 'hidden'}>${plural(rows.length, 'test')} found in all courses. <button class="link" data-act="sclr">Clear search</button></p>
     <div class="tabline stools"><label class="field fstat"><span>Sort by</span><select class="inp" data-in="ssort">${[['due', 'Due date, soonest first'], ['new', 'Newest first'], ['title', 'Title, A to Z']].map(([v, l]) => `<option value="${v}" ${f.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="tabline__r"><label class="search">${I.search}<input type="search" placeholder="Search tests by title" aria-label="Search tests by title" data-in="sq" value="${esc(f.q)}"></label>${viewToggle('sview', f.view)}</div></div>
     <div id="slist">${sList(rows)}</div></div>` };
@@ -1494,11 +1735,11 @@ route(/^#\/s\/tests$/, () => {
 ACT.sfsub = el => { S.sf.subject = el.dataset.id; render(); };
 ACT.sview = el => { S.sf.view = el.dataset.v; render(); };
 IN.ssort = v => { S.sf.sort = v; document.getElementById('slist').innerHTML = sList(sRows()); };
-IN.sq = v => { S.sf.q = v; const rows = sRows(), h = document.getElementById('sqhint'); document.getElementById('slist').innerHTML = sList(rows); h.hidden = !v.trim(); h.innerHTML = `${plural(rows.length, 'test')} found in all subjects. <button class="link" data-act="sclr">Clear search</button>`; };
+IN.sq = v => { S.sf.q = v; const rows = sRows(), h = document.getElementById('sqhint'); document.getElementById('slist').innerHTML = sList(rows); h.hidden = !v.trim(); h.innerHTML = `${plural(rows.length, 'test')} found in all courses. <button class="link" data-act="sclr">Clear search</button>`; };
 ACT.sclr = () => { S.sf.q = ''; render(); };
 ACT.prestart = el => { const t = test(el.dataset.id);
   openDlg(`<h2 class="h2">${esc(t.title)}</h2><p>${t.time == null ? `There is no time limit for these ${plural(t.questions.length, 'question')}. Take as long as you need.` : `You have <b>${t.time} minutes</b> for ${plural(t.questions.length, 'question')}. The timer starts when you press Start and does not pause.`}</p>
-    <p class="gap" style="margin-top:10px">${t.type === 'Final' ? '<b>This is a final assessment with one attempt.</b> You will see your grade as soon as you finish.' : 'This is practice. You will see the correct answers after you finish.'}</p>
+    <p class="gap" style="margin-top:10px">${t.type === 'Final' ? '<b>This is a test with one attempt.</b> You will see your grade as soon as you finish.' : 'This is practice. You will see the correct answers after you finish.'}</p>
     <div class="dlg__f"><button class="btn btn--ghost" data-act="close">Not now</button><button class="btn btn--dark" data-act="start" data-id="${t.id}">Start</button></div>`, true); };
 ACT.start = el => { dlg().close(); startAttempt(test(el.dataset.id)); go(`#/s/attempt/${el.dataset.id}`); };
 
@@ -1509,14 +1750,14 @@ function attemptView() {
   const done = a.qOrder.filter(i => answered(t.questions[i], a.answers[t.questions[i].id])).length;
   const svc = `<i></i><b>Демо</b><button data-act="jump" data-s="303">Таймер → 5:03</button><button data-act="jump" data-s="63">→ 1:03</button><button data-act="jump" data-s="4">→ 0:04</button><i></i><button data-act="net" aria-pressed="${a.offline}">${a.offline ? 'Связь: включить' : 'Связь: выключить'}</button>`;
   const html = `<div class="att"><div><div class="att__top"><strong>${esc(t.title)}</strong>${a.preview ? '<span class="st st--assigned">Preview. Nothing is saved.</span><button class="btn btn--ghost btn--sm" data-act="exitprev">Exit preview</button>' : ''}<span class="timer" id="timer" role="timer" aria-label="Time left">--:--</span></div>
-      ${a.offline ? `<div class="offline" role="status">${I.wifi}<span><b>No connection.</b> Your answers so far are saved and will be sent when you are back online. The timer keeps running.</span></div>` : ''}</div>
+      ${a.offline ? `<div class="offline" role="status">${I.wifi}<span>${a.pending ? '<b>Submitted offline.</b> Your test is saved and will be sent automatically when the connection is back. Keep this page open.' : '<b>No connection.</b> Your answers so far are saved and will be sent when you are back online. The timer keeps running.'}</span></div>` : ''}</div>
     <div class="att__main"><div><section class="q" aria-labelledby="qt"><div class="q__n"><span>Question ${a.cur + 1} of ${n}</span><span>${plural(q.weight, 'point')}</span></div>
         <h1 class="q__t" id="qt">${esc(q.text)}</h1><p class="q__h">${HINT[q.type]}</p>${renderTake(q, ans, a.optOrder[q.id])}</section>
       <div class="att__nav"><button class="btn btn--ghost" data-act="qgo" data-i="${a.cur - 1}" ${a.cur === 0 ? 'disabled' : ''}>Previous</button>
-        <button class="link flag" data-act="flag" aria-pressed="${!!a.flags[q.id]}" style="display:inline-flex;gap:6px;align-items:center">${I.flag}${a.flags[q.id] ? 'Marked to come back' : 'Come back to this later'}</button>
+        <button class="link flag" data-act="flag" aria-pressed="${!!a.flags[q.id]}" style="display:inline-flex;gap:6px;align-items:center">${I.flag}${a.flags[q.id] ? 'Marked for review' : 'Mark for review'}</button>
         ${a.cur < n - 1 ? (answered(q, ans) ? `<button class="btn btn--lime" data-act="qgo" data-i="${a.cur + 1}">Next</button>` : `<button class="btn btn--dark" data-act="qgo" data-i="${a.cur + 1}">Skip</button>`) : `<button class="btn ${answered(q, ans) ? 'btn--lime' : 'btn--dark'}" data-act="presubmit">Review and submit</button>`}</div></div>
       <aside class="qnav" aria-label="Question list"><div class="h3">Questions</div><div class="qnav__g">${a.qOrder.map((qi, i) => { const x = t.questions[qi]; return `<button data-act="qgo" data-i="${i}" data-a="${answered(x, a.answers[x.id]) ? 'yes' : 'no'}" data-f="${a.flags[x.id] ? 'yes' : 'no'}" aria-current="${i === a.cur}" aria-label="Question ${i + 1}${answered(x, a.answers[x.id]) ? ', answered' : ', no answer'}${a.flags[x.id] ? ', marked' : ''}">${i + 1}</button>`; }).join('')}</div>
-        <div class="legend"><span>Answered ${done} of ${n}. Shaded numbers have an answer.</span><span>A red corner means you marked it to come back.</span></div>
+        <div class="legend"><span>Answered ${done} of ${n}. Shaded numbers have an answer.</span><span>A red corner means you marked it for review.</span></div>
         <button class="btn btn--dark gap" style="width:100%;justify-content:center" data-act="presubmit">Submit test</button></aside></div></div>`;
   return { nodock:true, svc, html, after: tick };
 }
@@ -1539,34 +1780,35 @@ ACT.mv = el => { const a = S.att, q = curAQ(), cur = [...(a.answers[q.id] || a.o
 ACT.qgo = el => { S.att.cur = +el.dataset.i; render(); window.scrollTo(0, 0); };
 ACT.flag = () => { const a = S.att, q = curAQ(); a.flags[q.id] = !a.flags[q.id]; render(); };
 ACT.jump = el => { if (S.att.deadline == null) { toast('This test has no time limit'); return; } S.att.deadline = Date.now() + +el.dataset.s * 1000; if (+el.dataset.s > 300) S.att.warned = false; };
-ACT.net = () => { S.att.offline = !S.att.offline; if (!S.att.offline) toast('Back online. Answers sent.'); render(); };
-ACT.presubmit = () => { const a = S.att, t = test(a.test); const miss = [], flagged = [];
-  a.qOrder.forEach((qi, i) => { const q = t.questions[qi]; if (!answered(q, a.answers[q.id])) miss.push(i); if (a.flags[q.id]) flagged.push(i); });
+ACT.net = () => { S.att.offline = !S.att.offline; if (!S.att.offline) { if (S.att.pending) { toast('Back online. Your test was sent.'); finish('submit'); return; } toast('Back online. Answers sent.'); } render(); };
+ACT.presubmit = () => { const a = S.att, t = test(a.test); const miss = [], flagged = [], part = [];
+  a.qOrder.forEach((qi, i) => { const q = t.questions[qi], v = a.answers[q.id]; if (partly(q, v)) part.push(i); else if (!answered(q, v)) miss.push(i); if (a.flags[q.id]) flagged.push(i); });
   const nums = arr => arr.map(i => `<button class="link" data-act="dlggo" data-i="${i}">${i + 1}</button>`).join(', ');
   openDlg(`<h2 class="h2">Submit the test?</h2><p>You answered <b>${a.qOrder.length - miss.length} of ${a.qOrder.length}</b> questions.${a.deadline == null ? '' : ` Time left: <b>${fmtTime(a.deadline - Date.now())}</b>.`}</p>
     ${miss.length ? `<div class="gap">${note('warn', `<b>${plural(miss.length, 'question')} without an answer:</b> ${nums(miss)}. A question without an answer gets zero.`, I.warn)}</div>` : ''}
-    ${flagged.length ? `<p class="${miss.length ? '' : 'gap'}">Marked to come back: ${nums(flagged)}.</p>` : ''}
-    ${a.offline ? `<div class="gap">${note('warn', 'You are offline. The test will be submitted as soon as the connection is back.', I.wifi)}</div>` : ''}
+    ${part.length ? `<div class="gap">${note('warn', `<b>Partially answered:</b> ${nums(part)}. You get points only for the rows you filled in.`, I.warn)}</div>` : ''}
+    ${flagged.length ? `<p class="${miss.length ? '' : 'gap'}">Marked for review: ${nums(flagged)}.</p>` : ''}
+    ${a.offline ? `<div class="gap">${note('warn', 'You are offline. Your answers are saved and the test will be sent as soon as the connection is back.', I.wifi)}</div>` : ''}
     <div class="dlg__f"><button class="btn btn--ghost" data-act="close">Keep working</button><button class="btn btn--dark" data-act="submit">Submit</button></div>`, true); };
 ACT.dlggo = el => { dlg().close(); S.att.cur = +el.dataset.i; render(); };
-ACT.submit = () => { dlg().close(); finish('submit'); };
+ACT.submit = () => { dlg().close(); if (S.att.offline) { S.att.pending = true; render(); return; } finish('submit'); };
 function finish(reason) {
   clearInterval(TICK); const a = S.att; if (!a) return; S.att = null; if (dlg().open) dlg().close();
-  const rec = { id: a.id, student: a.student, test: a.test, cls: a.cls, state:'Completed', date:'Today', answers: a.answers, offline: a.offline && reason === 'time', reason };
+  const rec = { id: a.id, student: a.student, test: a.test, cls: a.cls, state:'Completed', date:'Today', answers: a.answers, order: a.qOrder, offline: a.offline && reason === 'time', reason };
   if (a.preview) { S.last = rec; go(`#/t/test/${a.test}/preview/result`); } else { DB.attempts.push(rec); go(`#/s/result/${rec.id}`); }
 }
 
 /* ---- 11 Result ---- */
-function resultBody(t, att, showKey) { const ans = answersOf(att); return t.questions.map((q, i) => renderReview(q, ans[q.id], showKey, i + 1)).join(''); }
+function resultBody(t, att, showKey) { const ans = answersOf(att); /* порядок — как его видел ученик во время теста, чтобы номера совпадали */ return (att.order || t.questions.map((_, i) => i)).map((qi, i) => { const q = t.questions[qi]; return renderReview(q, ans[q.id], showKey, i + 1); }).join(''); }
 function scoreHero(t, att, opts) { const r = totals(t, answersOf(att));
   return `<header class="hero hero--slim hero--flat"><a class="back" href="${opts.back[1]}">${I.back}${opts.back[0]}</a><h1>${esc(t.title)}</h1>
     <div class="score gap"><div><span>Grade</span><b>${r.grade}</b></div><div><span>Points</span><b>${fmt(r.pts)}<small style="font-size:24px;letter-spacing:0"> of ${r.max}</small></b></div><div><span>Result</span><b>${r.pct}%</b></div>
     <div style="margin-left:auto" class="actions">${opts.actions || ''}</div></div></header>`; }
-route(/^#\/s\/result\/(\w+)$/, id => { const att = by(DB.attempts, id); if (!att || att.student !== DB.me) return null; const t = test(att.test), showKey = t.type === 'Practice' || t.released;
-  const others = used(t).filter(a => a.id !== att.id), l = left(t), canRetry = t.type === 'Practice' && l !== 0 && t.assign.some(a => a.cls === DB.myClass && a.open);
-  return { nav:'#/s/results', html: scoreHero(t, att, { back:['My Results', '#/s/results'], actions: canRetry ? `<button class="btn btn--lime" data-act="prestart" data-id="${t.id}">Try again</button>` : '' }) + `<div class="body">
+route(/^#\/s\/result\/(\w+)$/, id => { const att = by(DB.attempts, id); if (!att || att.student !== DB.me) return null; const t = test(att.test), showKey = t.type !== 'Final' || t.released;
+  const others = used(t).filter(a => a.id !== att.id), l = left(t), canRetry = t.type !== 'Final' && l !== 0 && t.assign.some(a => a.cls === DB.myClass && a.open);
+  return { nav:'#/s/results', html: scoreHero(t, att, { back:['My results', '#/s/results'], actions: canRetry ? `<button class="btn btn--lime" data-act="prestart" data-id="${t.id}">Try again</button>` : '' }) + `<div class="body">
     ${att.reason === 'time' ? note('', att.offline ? '<b>Time ran out while you were offline.</b> The answers saved before that were graded. Your teacher can grant another attempt.' : '<b>Time ran out.</b> The answers you had given were graded.') : ''}
-    ${showKey ? '' : note('', '<b>Correct answers are not shown yet.</b> Your teacher releases them after every class has sat this assessment. Below are the answers you gave.', I.lock)}
+    ${showKey ? '' : note('', '<b>Correct answers are not shown yet.</b> Your teacher releases them after all classes have completed this assessment. Below are the answers you gave.', I.lock)}
     ${resultBody(t, att, showKey)}
     ${t.type === 'Practice' && others.length ? `<div class="gap"><h2 class="h2">Other attempts</h2><div class="sheet"><table><tbody>${others.map(o2 => { const r = totals(t, answersOf(o2)); return `<tr class="click" data-act="openres" data-id="${o2.id}"><td>${o2.date}</td><td class="num">${fmt(r.pts)} of ${r.max}</td><td class="num">${r.pct}%</td><td>Grade ${r.grade}</td></tr>`; }).join('')}</tbody></table></div></div>` : ''}</div>` }; });
 ACT.openres = el => go(`#/s/result/${el.dataset.id}`);
@@ -1575,12 +1817,12 @@ route(/^#\/t\/test\/(\w+)\/preview\/result$/, id => { const t = test(id), att = 
 
 /* ---- 12 My results ---- */
 route(/^#\/s\/results$/, () => { const mine = DB.attempts.filter(a => a.student === DB.me && a.state === 'Completed');
-  const fin = mine.filter(a => test(a.test).type === 'Final'), prIds = [...new Set(mine.filter(a => test(a.test).type === 'Practice').map(a => a.test))];
+  const fin = mine.filter(a => test(a.test).type === 'Final'), prIds = [...new Set(mine.filter(a => test(a.test).type !== 'Final').map(a => a.test))];
   const body = S.tab === 'final' ? (fin.length ? `<div class="sheet"><table><thead><tr><th>Assessment</th><th>Completed</th><th class="num">Points</th><th class="num">Result</th><th>Grade</th><th>Correct answers</th></tr></thead><tbody>${fin.map(a => { const t = test(a.test), r = totals(t, answersOf(a));
-      return `<tr class="click" data-act="openres" data-id="${a.id}"><td><strong>${esc(t.title)}</strong></td><td>${a.date}</td><td class="num">${fmt(r.pts)} of ${r.max}</td><td class="num">${r.pct}%</td><td>${r.grade}</td><td>${t.released ? 'Released' : '<span class="muted">Not released yet</span>'}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">No final assessments yet. When you finish one, the grade appears here.</p>')
+      return `<tr class="click" data-act="openres" data-id="${a.id}"><td><strong>${esc(t.title)}</strong></td><td>${a.date}</td><td class="num">${fmt(r.pts)} of ${r.max}</td><td class="num">${r.pct}%</td><td>${r.grade}</td><td>${t.released ? 'Released' : '<span class="muted">Not released yet</span>'}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">No tests yet. When you finish one, the grade appears here.</p>')
     : (prIds.length ? `<div class="sheet"><table><thead><tr><th>Practice test</th><th>Latest attempt</th><th class="num">Latest result</th><th>Grade</th><th class="num">Attempts used</th></tr></thead><tbody>${prIds.map(id => { const t = test(id), list = mine.filter(a => a.test === id), a = list[list.length - 1], r = totals(t, answersOf(a));
       return `<tr class="click" data-act="openres" data-id="${a.id}"><td><strong>${esc(t.title)}</strong></td><td>${a.date}</td><td class="num">${fmt(r.pts)} of ${r.max} · ${r.pct}%</td><td>${r.grade}</td><td class="num">${list.length}${t.attempts ? ' of ' + t.attempts : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">No practice results yet.</p>');
-  return { nav:'#/s/results', html: hero({ title:'My results', flat:true }) + `<div class="body"><div class="toolbar"><div class="seg"><button data-act="rtab" data-t="final" aria-pressed="${S.tab === 'final'}">Final assessments</button><button data-act="rtab" data-t="practice" aria-pressed="${S.tab === 'practice'}">Practice</button></div></div>${body}</div>` }; });
+  return { nav:'#/s/results', html: hero({ title:'My results', flat:true }) + `<div class="body"><div class="toolbar"><div class="seg"><button data-act="rtab" data-t="final" aria-pressed="${S.tab === 'final'}">Tests</button><button data-act="rtab" data-t="practice" aria-pressed="${S.tab === 'practice'}">Practice</button></div></div>${body}</div>` }; });
 ACT.rtab = el => { S.tab = el.dataset.t; render(); };
 
 /* ================= ADMIN: 13 Grading scales ================= */
@@ -1588,18 +1830,20 @@ function scaleIssues(sc) { const out = []; if (sc.grades.length < 2) out.push('A
   for (let i = 1; i < sc.grades.length; i++) if (!(sc.grades[i][1] > sc.grades[i - 1][1])) { out.push('Each threshold must be higher than the one before'); break; } if (sc.grades.some(([, f]) => f > 100)) out.push('A threshold cannot be above 100%'); return out; }
 route(/^#\/a\/scales$/, () => { const sc = scale(S.scaleSel), iss = scaleIssues(sc), usedBy = DB.tests.filter(t => t.scale === sc.id), locked = usedBy.filter(t => t.locked).length;
   const mid = sc.grades[Math.floor(sc.grades.length / 2)];
-  return { nav:'#/a/scales', html: hero({ title:'Grading scales', sub:'Teachers pick one of these scales for each test.', flat:true, actions:`<button class="btn btn--lime" data-act="soon">${I.plus}New scale</button>` }) + `<div class="body"><div class="cols">
+  return { nav:'#/a/scales', html: hero({ title:'Grading scales', sub: DB.scaleMode === 'one' ? 'Your school uses one scale for every graded test.' : 'Teachers pick one of these scales for each test and practice.', flat:true, actions:`<button class="btn btn--lime" data-act="soon">${I.plus}New scale</button>` }) + `<div class="body"><div class="cols">
     <div class="sheet"><div class="qlist">${DB.scales.map(s => `<button data-act="scsel" data-id="${s.id}" aria-pressed="${s.id === sc.id}"><span><b style="color:var(--ink);font-weight:600">${esc(s.name)}</b><em>${plural(s.grades.length, 'grade')} · ${plural(DB.tests.filter(t => t.scale === s.id).length, 'test')}${s.archived ? ' · archived' : ''}</em></span></button>`).join('')}</div></div>
-    <div class="sheet sheet--pad">${sc.archived ? note('warn', '<b>Archived.</b> Teachers cannot pick this scale for new tests. Tests already assigned keep using their saved rules.', I.lock) : ''}${iss.length ? note('bad', `<b>This scale cannot be used yet.</b> ${esc(iss.join('. '))}.`, I.warn) : ''}
+    <div class="sheet sheet--pad"><div class="field gapb"><span>How grading works at your school</span><div class="seg"><button data-act="scmode" data-v="one" aria-pressed="${DB.scaleMode === 'one'}">One scale for all tests</button><button data-act="scmode" data-v="choose" aria-pressed="${DB.scaleMode === 'choose'}">Teachers choose a scale</button></div><small>${DB.scaleMode === 'one' ? `Every test and practice uses <b>${esc(scale(DB.schoolScale).name)}</b>. <button class="link" data-act="scschool">Use the selected scale instead</button>` : 'Teachers pick a scale from this list for each test and practice.'}</small></div>${sc.archived ? note('warn', '<b>Archived.</b> Teachers cannot pick this scale for new tests. Tests already assigned keep using their saved rules.', I.lock) : ''}${iss.length ? note('bad', `<b>This scale cannot be used yet.</b> ${esc(iss.join('. '))}.`, I.warn) : ''}
       <label class="field" style="max-width:320px"><span>Scale name</span><input class="inp" data-in="scname" value="${esc(sc.name)}"></label>
       <div class="gap">${iss.length ? '' : scaleBar(sc)}</div>
-      <table class="gap" style="max-width:520px"><thead><tr><th>Grade</th><th>From, %</th><th>Up to</th><th></th></tr></thead><tbody>${sc.grades.map(([l, f], i) => `<tr><td><input class="inp inp--sm" style="width:110px" data-in="glabel" data-i="${i}" value="${esc(l)}" aria-label="Grade label"></td>
+      <table class="gap" style="max-width:520px"><thead><tr><th>Grade</th><th>Minimum score (%)</th><th>Upper bound</th><th></th></tr></thead><tbody>${sc.grades.map(([l, f], i) => `<tr><td><input class="inp inp--sm" style="width:110px" data-in="glabel" data-i="${i}" value="${esc(l)}" aria-label="Grade label"></td>
         <td><input class="inp inp--sm" style="width:90px" type="number" min="0" max="100" data-in="gfrom" data-i="${i}" value="${f}" ${i === 0 ? 'disabled' : ''} aria-label="Lower threshold, percent"></td><td class="muted">${i < sc.grades.length - 1 ? `below ${sc.grades[i + 1][1]}%` : '100% included'}</td>
         <td><button class="icon" data-act="gdel" data-i="${i}" aria-label="Delete grade" ${i === 0 || sc.grades.length <= 2 ? 'disabled' : ''}>${I.x}</button></td></tr>`).join('')}</tbody></table>
       <p style="margin-top:10px"><button class="link" data-act="gadd">Add grade</button></p>
       ${iss.length || !mid ? '' : `<p class="gap muted">Example: a result of exactly ${mid[1]}% gets <b style="color:var(--ink)">${esc(mid[0])}</b>. Grades are compared on the exact share of points; percentages are rounded only for display.</p>`}
-      <p class="gap muted">${plural(usedBy.length, 'test')} use this scale. ${locked ? `${locked} of them ${locked === 1 ? 'is' : 'are'} already assigned and will not change when you edit this scale.` : ''}</p>
+      <p class="gap muted">${plural(usedBy.length, 'test')} ${usedBy.length === 1 ? 'uses' : 'use'} this scale. ${locked ? `${locked} of them ${locked === 1 ? 'is' : 'are'} already assigned and will not change when you edit this scale.` : ''}</p>
       <div class="actions gap"><button class="btn btn--ghost" data-act="scarch">${sc.archived ? 'Restore scale' : 'Archive scale'}</button></div></div></div></div>` }; });
+ACT.scmode = el => { DB.scaleMode = el.dataset.v; render(); };
+ACT.scschool = () => { DB.schoolScale = S.scaleSel; toast(`${scale(S.scaleSel).name} is now the school scale`); render(); };
 ACT.scsel = el => { S.scaleSel = el.dataset.id; render(); };
 IN.scname = v => { scale(S.scaleSel).name = v; };
 IN.glabel = (v, el) => { scale(S.scaleSel).grades[+el.dataset.i][0] = v; };
